@@ -39,5 +39,11 @@
             ]
         }
     },
-    "postCreateCommand": "uv sync"
+    // The Claude Code CLI (`claude` in the terminal) lives in ~/.local/bin.
+    "remoteEnv": {
+        "PATH": "${containerEnv:PATH}:/home/vscode/.local/bin"
+    },
+    // Each time the container is created: give the Claude Code volume to your user (Docker creates it as root),
+    // install the project's packages and the Claude Code CLI.
+    "postCreateCommand": "sudo chown -R vscode:vscode /home/vscode/.claude && uv sync && curl -fsSL https://claude.ai/install.sh | bash"
 }
