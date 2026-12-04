@@ -1,0 +1,101 @@
+"""Tests for the answer pipeline with fake Bedrock and Qdrant clients (no network calls)."""
+
+import io
+import json
+import logging
+from types import SimpleNamespace
+from unittest.mock import MagicMock
+
+from eu_ai_act_assistant.answer import FALLBACK_NOTE, answer_question, build_prompt, citation_label
+from eu_ai_act_assistant.config import estimate_cost
+from eu_ai_act_assistant.llm import chat
+from eu_ai_act_assistant.retrieval import Hit, point_id
+
+ART_5 = {"chunk_id": "en-art-5", "doc_type": "article", "number": "5", "part": None, "language": "en",
+         "text": "Article 5 – Prohibited AI practices\n1. The following AI practices shall be prohibited: ...",
+         "source_url": "https://example.test#art_5"}
+ANNEX_III_4 = {"chunk_id": "de-annex-iii-4", "doc_type": "annex", "number": "III", "part": "4", "language": "de",
+               "text": "ANHANG III – ...\n4. Beschäftigung ...", "source_url": "https://example.test#anx_III"}
+
+
+def fake_bedrock(answer_content: list[dict]) -> MagicMock:
+    """A fake Bedrock client: invoke_model returns a Titan embedding, converse returns answer_content."""
+    client = MagicMock()
+    client.invoke_model.return_value = {
+        "body": io.BytesIO(json.dumps({"embedding": [0.1] * 1024, "inputTextTokenCount": 7}).encode())
+    }
+    client.converse.return_value = {
+        "output": {"message": {"role": "assistant", "content": answer_content}},
+        "usage": {"inputTokens": 1000, "outputTokens": 100, "totalTokens": 1100},
+    }
+    return client
+
+
+def fake_qdrant(payloads: list[dict]) -> MagicMock:
+    client = MagicMock()
+    points = [SimpleNamespace(payload=p, score=0.5) for p in payloads]
+    client.query_points.return_value = SimpleNamespace(points=points)
+    return client
+
+
+def test_chat_takes_first_text_block_after_reasoning():
+    content = [{"reasoningContent": {"reasoningText": {"text": "thinking..."}}}, {"text": " The answer. "}]
+    result = chat("system", "question", client=fake_bedrock(content))
+    assert result.text == "The answer."
+    assert (result.input_tokens, result.output_tokens) == (1000, 100)
+
+
+def test_citation_labels():
+    assert citation_label(ART_5) == "Article 5"
+    assert citation_label(ANNEX_III_4) == "Annex III, point 4"
+    assert citation_label({"doc_type": "annex", "number": "I", "part": "A"}) == "Annex I, section A"
+    assert citation_label({"doc_type": "annex", "number": "II", "part": None}) == "Annex II"
+
+
+def test_prompt_contains_labelled_excerpts_and_question():
+    prompt = build_prompt("What is prohibited?", [Hit("en-art-5", 0.5, ART_5)])
+    assert '<excerpt label="Article 5" language="en">' in prompt
+    assert "Article 5 – Prohibited AI practices" in prompt
+    assert prompt.endswith("Question: What is prohibited?")
+
+
+def test_answer_question_end_to_end_with_fakes(caplog):
+    bedrock = fake_bedrock([{"text": "Subliminal techniques are prohibited (Article 5(1)(a)).\n\nNote: This is not legal advice."}])
+    qdrant = fake_qdrant([ART_5])
+    with caplog.at_level(logging.INFO, logger="eu_ai_act_assistant.requests"):
+        answer = answer_question("What is prohibited?", k=3, language="en", qdrant=qdrant, bedrock=bedrock)
+
+    assert answer.text.endswith("Note: This is not legal advice.")
+    assert FALLBACK_NOTE not in answer.text
+    assert [h.chunk_id for h in answer.sources] == ["en-art-5"]
+
+    # The search used the question vector, the language filter and k.
+    kwargs = qdrant.query_points.call_args.kwargs
+    assert kwargs["collection_name"] == "test_collection"
+    assert kwargs["limit"] == 3
+    assert kwargs["query_filter"].must[0].match.value == "en"
+
+    # Exactly one JSON log line, without the question text.
+    log = json.loads(caplog.records[-1].getMessage())
+    assert log["request_id"] == answer.request_id
+    assert (log["input_tokens"], log["output_tokens"], log["embed_tokens"]) == (1000, 100, 7)
+    assert log["chunks_used"] == 1
+    assert set(log["latency_ms"]) == {"retrieval", "llm", "total"}
+    assert log["cost_usd"] > 0
+    assert "prohibited" not in caplog.records[-1].getMessage()
+
+
+def test_disclaimer_is_added_when_model_forgets_it():
+    bedrock = fake_bedrock([{"text": "Ja, Anhang III Nummer 4."}])
+    answer = answer_question("Bewerber?", qdrant=fake_qdrant([ANNEX_III_4]), bedrock=bedrock)
+    assert answer.text == f"Ja, Anhang III Nummer 4.\n\n{FALLBACK_NOTE}"
+
+
+def test_point_id_is_stable_uuid():
+    assert point_id("en-art-5") == point_id("en-art-5")
+    assert point_id("en-art-5") != point_id("de-art-5")
+
+
+def test_estimate_cost():
+    assert estimate_cost("amazon.titan-embed-text-v2:0", 1_000_000) == 0.02
+    assert estimate_cost("unknown-model", 100, 100) is None
