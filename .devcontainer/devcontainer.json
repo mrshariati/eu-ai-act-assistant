@@ -1,0 +1,43 @@
+{
+    "name": "EU AI Act Assistant (Python 3.12, uv, AWS CLI)",
+    "build": {
+        "dockerfile": "Dockerfile",
+        "context": ".."
+    },
+    "features": {
+        "ghcr.io/devcontainers/features/aws-cli:1": {}
+        // Day 5, only if you build a Docker image for Lambda: delete the // on the next line.
+        // , "ghcr.io/devcontainers/features/docker-outside-of-docker:1": {}
+    },
+    "remoteUser": "vscode",
+    "updateRemoteUserUID": true,
+    "mounts": [
+        // Your AWS login from the host: run `aws login --profile euaiact` on the host,
+        // the container uses the same short-lived credentials. Read-write, because they refresh.
+        "source=${localEnv:HOME}/.aws,target=/home/vscode/.aws,type=bind",
+        // Keeps the Claude Code login and settings across container rebuilds.
+        "source=claude-config-${devcontainerId},target=/home/vscode/.claude,type=volume"
+    ],
+    "containerEnv": {
+        "AWS_PROFILE": "euaiact",
+        "CLAUDE_CONFIG_DIR": "/home/vscode/.claude",
+        // The container's virtual environment lives outside the repo folder,
+        // so it never clashes with a .venv created on the host.
+        "UV_PROJECT_ENVIRONMENT": "/home/vscode/.venv-eu-ai-act",
+        "UV_LINK_MODE": "copy"
+    },
+    "customizations": {
+        "vscode": {
+            "settings": {
+                "python.defaultInterpreterPath": "/home/vscode/.venv-eu-ai-act/bin/python"
+            },
+            "extensions": [
+                "ms-python.python",
+                "charliermarsh.ruff",
+                "github.vscode-github-actions",
+                "anthropic.claude-code"
+            ]
+        }
+    },
+    "postCreateCommand": "uv sync"
+}
