@@ -14,6 +14,7 @@ Bilingual (German/English) RAG assistant and risk-tier agent over the consolidat
 
 ## Environment
 
+- Development runs in the dev container (`.devcontainer/`). AWS login happens on the host (`aws login --profile euaiact`); the container uses the mounted `~/.aws`. If AWS calls fail with expired credentials, tell me to log in again on the host; don't try to log in yourself.
 - Python 3.12, managed with uv. Run everything with `uv run ...`.
 - AWS credentials come from `aws login` (the profile is set in `AWS_PROFILE`). No access keys anywhere.
 - AWS Region: `eu-north-1` (Stockholm). The account is on the AWS Free plan: only models listed as `ON_DEMAND` in `eu-north-1` work. Never use cross-Region inference profiles.
