@@ -1,0 +1,26 @@
+[project]
+name = "eu-ai-act-assistant"
+version = "0.1.0"
+description = "Add your description here"
+readme = "README.md"
+authors = [
+    { name = "Mohamadreza Shariati", email = "60929157+mrshariati@users.noreply.github.com" }
+]
+requires-python = ">=3.12"
+dependencies = [
+    "boto3>=1.44.18",
+    "python-dotenv>=1.2.4",
+    "qdrant-client>=1.20.0",
+]
+
+[project.scripts]
+eu-ai-act-assistant = "eu_ai_act_assistant:main"
+
+[build-system]
+requires = ["uv_build>=0.13.12,<0.14.0"]
+build-backend = "uv_build"
+
+[dependency-groups]
+dev = [
+    "botocore[crt]>=1.44.18",
+]
