@@ -221,3 +221,6 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# Derived data (rebuild with: uv run python -m ingest.chunk)
+data/processed/
