@@ -1,6 +1,10 @@
 """Answer a question about the AI Act: retrieve chunks, ask the chat model, log the request.
 
 CLI:  uv run python -m eu_ai_act_assistant.answer "Was ist nach Artikel 5 verboten?"
+      add --rerank (chat model reorders 20 candidates) and/or --translate (BM25 in both languages)
+
+Steps: [translate] -> retrieve -> [rerank] -> answer. The optional steps are off by default
+until the evaluation (Day 3) shows they help; the log line has latency and cost per step.
 """
 
 import argparse
@@ -10,10 +14,13 @@ import sys
 import time
 import uuid
 from dataclasses import dataclass
+from typing import Literal
 
 from eu_ai_act_assistant.config import estimate_cost, get_settings
 from eu_ai_act_assistant.llm import chat
+from eu_ai_act_assistant.rerank import RERANK_CANDIDATES, rerank
 from eu_ai_act_assistant.retrieval import Hit, search
+from eu_ai_act_assistant.translate import translate_question
 
 logger = logging.getLogger("eu_ai_act_assistant.requests")
 
@@ -66,40 +73,86 @@ def has_disclaimer(text: str) -> bool:
     return "legal advice" in lowered or "rechtsberatung" in lowered
 
 
-def answer_question(question: str, k: int = 5, language: str | None = None, qdrant=None, bedrock=None) -> Answer:
+def ms_since(start: float) -> int:
+    return round((time.perf_counter() - start) * 1000)
+
+
+def step_log(latency_ms: int, model_id: str, input_tokens: int, output_tokens: int) -> dict:
+    """Log entry of an optional LLM step (translate, rerank): its latency, tokens and cost."""
+    cost = estimate_cost(model_id, input_tokens, output_tokens)
+    return {"latency_ms": latency_ms, "input_tokens": input_tokens, "output_tokens": output_tokens,
+            "cost_usd": None if cost is None else round(cost, 6)}
+
+
+def answer_question(
+    question: str,
+    k: int = 5,
+    language: str | None = None,
+    mode: Literal["hybrid", "dense"] = "hybrid",
+    use_rerank: bool = False,
+    use_translate: bool = False,
+    qdrant=None,
+    bedrock=None,
+) -> Answer:
     settings = get_settings()
     request_id = str(uuid.uuid4())
     start = time.perf_counter()
+    steps: dict[str, dict | None] = {"translate": None, "rerank": None}  # optional steps, for the log
 
-    retrieval = search(question, k=k, language=language, qdrant=qdrant, bedrock=bedrock)
-    after_retrieval = time.perf_counter()
+    translations = None
+    if use_translate and mode == "hybrid":  # only the BM25 search uses translations
+        t = time.perf_counter()
+        translation = translate_question(question, client=bedrock)
+        translations = translation.translations
+        steps["translate"] = step_log(ms_since(t), translation.model_id,
+                                      translation.input_tokens, translation.output_tokens)
 
-    result = chat(SYSTEM_PROMPT, build_prompt(question, retrieval.hits), client=bedrock)
-    end = time.perf_counter()
+    t = time.perf_counter()
+    retrieval = search(question, k=RERANK_CANDIDATES if use_rerank else k, language=language, mode=mode,
+                       translations=translations, qdrant=qdrant, bedrock=bedrock)
+    retrieval_ms = ms_since(t)
+    hits = retrieval.hits
+
+    if use_rerank:
+        t = time.perf_counter()
+        reranked = rerank(question, hits, k, client=bedrock)
+        hits = reranked.hits
+        steps["rerank"] = step_log(ms_since(t), reranked.model_id, reranked.input_tokens, reranked.output_tokens)
+
+    t = time.perf_counter()
+    result = chat(SYSTEM_PROMPT, build_prompt(question, hits), client=bedrock)
+    llm_ms = ms_since(t)
 
     text = result.text
     if not has_disclaimer(text):
         text += f"\n\n{FALLBACK_NOTE}"
 
-    chat_cost = estimate_cost(result.model_id, result.input_tokens, result.output_tokens)
-    embed_cost = estimate_cost(settings.embed_model_id, retrieval.embed_tokens)
+    # Total cost = answer + question embedding + optional steps; None if any price is unknown.
+    costs = [estimate_cost(result.model_id, result.input_tokens, result.output_tokens),
+             estimate_cost(settings.embed_model_id, retrieval.embed_tokens)]
+    costs += [step["cost_usd"] for step in steps.values() if step is not None]
     # One JSON line per request. No question or answer text: they may contain personal data.
     logger.info(json.dumps({
         "request_id": request_id,
+        "retrieval_mode": mode,
         "latency_ms": {
-            "retrieval": round((after_retrieval - start) * 1000),
-            "llm": round((end - after_retrieval) * 1000),
-            "total": round((end - start) * 1000),
+            "translate": steps["translate"]["latency_ms"] if steps["translate"] else None,
+            "retrieval": retrieval_ms,
+            "rerank": steps["rerank"]["latency_ms"] if steps["rerank"] else None,
+            "llm": llm_ms,
+            "total": ms_since(start),
         },
-        "input_tokens": result.input_tokens,
+        "input_tokens": result.input_tokens,  # tokens of the answer call; optional steps below
         "output_tokens": result.output_tokens,
         "embed_tokens": retrieval.embed_tokens,
-        "cost_usd": None if chat_cost is None or embed_cost is None else round(chat_cost + embed_cost, 6),
+        "translate": steps["translate"],
+        "rerank": steps["rerank"],
+        "cost_usd": None if None in costs else round(sum(costs), 6),
         "chat_model_id": result.model_id,
         "embed_model_id": settings.embed_model_id,
-        "chunks_used": len(retrieval.hits),
+        "chunks_used": len(hits),
     }))
-    return Answer(text=text, sources=retrieval.hits, request_id=request_id)
+    return Answer(text=text, sources=hits, request_id=request_id)
 
 
 def main() -> None:
@@ -107,13 +160,17 @@ def main() -> None:
     parser.add_argument("question")
     parser.add_argument("-k", type=int, default=5, help="number of chunks to retrieve (default 5)")
     parser.add_argument("--lang", choices=["en", "de"], help="search only chunks in this language")
+    parser.add_argument("--mode", choices=["hybrid", "dense"], default="hybrid", help="search mode (default hybrid)")
+    parser.add_argument("--rerank", action="store_true", help="let the chat model rerank 20 candidates")
+    parser.add_argument("--translate", action="store_true", help="translate the question for BM25 (cross-language)")
     args = parser.parse_args()
 
     # The JSON log line goes to stderr, the answer to stdout.
     logging.basicConfig(level=logging.INFO, format="%(message)s", stream=sys.stderr)
     # The Qdrant client logs every HTTP call (with the cluster URL) through httpx; hide that.
     logging.getLogger("httpx").setLevel(logging.WARNING)
-    answer = answer_question(args.question, k=args.k, language=args.lang)
+    answer = answer_question(args.question, k=args.k, language=args.lang, mode=args.mode,
+                             use_rerank=args.rerank, use_translate=args.translate)
     print(answer.text)
     print("\nSources:")
     for hit in answer.sources:
