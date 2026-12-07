@@ -42,11 +42,45 @@ uv run python check_setup.py
 
 `check_setup.py` should print a sentence from the chat model, `Embedding length: 1024` and the list of Qdrant collections.
 
+## Usage
+
+Build the index once (the raw EUR-Lex HTML files are in `data/raw/`):
+
+```bash
+uv run python -m ingest.chunk    # parse EN + DE, write data/processed/chunks.jsonl (318 chunks)
+uv run python -m ingest.index    # embed (Titan + BM25) and upload to Qdrant, about $0.004
+```
+
+Ask a question; the answer cites articles and annexes from the retrieved chunks:
+
+```bash
+uv run python -m eu_ai_act_assistant.answer "Ab wann gelten die Pflichten für Hochrisiko-KI-Systeme nach Anhang III?"
+```
+
+| Option | Effect |
+| --- | --- |
+| `-k 5` | number of chunks given to the chat model |
+| `--lang en\|de` | search only chunks in one language (default: both) |
+| `--mode hybrid\|dense` | hybrid = dense + BM25 fused with RRF (default); dense = vector search only |
+| `--rerank` | the chat model reranks 20 candidates (about +$0.001 and +0.7 s per question) |
+| `--translate` | translates the question, so the keyword search also covers the other language |
+
+Every request writes one JSON log line to stderr: latency per step, tokens, estimated cost and model IDs (never the question or answer text).
+
+## How retrieval works
+
+1. **Chunks:** one per article or annex; long annexes are split by section or point (`en-art-5`, `de-annex-iii-4`).
+2. **Two vectors per chunk** in Qdrant: a dense Titan V2 embedding (meaning, works across languages) and a sparse BM25 vector (exact words such as "Article 113"; English and German stemmers; IDF computed by Qdrant).
+3. **Hybrid search:** one dense search plus one BM25 search per language, merged with Reciprocal Rank Fusion in a single Qdrant query.
+4. **Optional reranking** with the chat model, because no Bedrock rerank model is available on demand in `eu-north-1`.
+
+Known gap: questions whose words differ from the legal text can still miss the right article, e.g. "When do the high-risk obligations apply?" does not retrieve Article 113 (it says "shall apply from", not "obligations"). The Day 3 evaluation measures such cases before anything is tuned.
+
 ## Roadmap
 
 - [x] Setup: Bedrock and Qdrant connection check
-- [ ] Day 1: ingestion and chunking (EN/DE), baseline retrieval, answers with citations
-- [ ] Day 2: hybrid search and reranking, cross-language questions
+- [x] Day 1: ingestion and chunking (EN/DE), baseline retrieval, answers with citations
+- [x] Day 2: hybrid search and reranking, cross-language questions
 - [ ] Day 3: evaluation set, metrics, regression check in CI, cost and latency logging
 - [ ] Day 4: risk-tier agent, guardrails, human-review step
 - [ ] Day 5: deployment to AWS Lambda, architecture diagram, evaluation results, demo
