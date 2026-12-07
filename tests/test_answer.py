@@ -69,18 +69,20 @@ def test_answer_question_end_to_end_with_fakes(caplog):
     assert FALLBACK_NOTE not in answer.text
     assert [h.chunk_id for h in answer.sources] == ["en-art-5"]
 
-    # The search used the question vector, the language filter and k.
+    # The (hybrid) search used k and the language filter in every prefetch.
     kwargs = qdrant.query_points.call_args.kwargs
     assert kwargs["collection_name"] == "test_collection"
     assert kwargs["limit"] == 3
-    assert kwargs["query_filter"].must[0].match.value == "en"
+    assert all(p.filter.must[0].match.value == "en" for p in kwargs["prefetch"])
 
     # Exactly one JSON log line, without the question text.
     log = json.loads(caplog.records[-1].getMessage())
     assert log["request_id"] == answer.request_id
     assert (log["input_tokens"], log["output_tokens"], log["embed_tokens"]) == (1000, 100, 7)
     assert log["chunks_used"] == 1
-    assert set(log["latency_ms"]) == {"retrieval", "llm", "total"}
+    assert set(log["latency_ms"]) == {"translate", "retrieval", "rerank", "llm", "total"}
+    assert log["latency_ms"]["rerank"] is None and log["rerank"] is None  # off by default
+    assert log["retrieval_mode"] == "hybrid"
     assert log["cost_usd"] > 0
     assert "prohibited" not in caplog.records[-1].getMessage()
 
@@ -99,3 +101,43 @@ def test_point_id_is_stable_uuid():
 def test_estimate_cost():
     assert estimate_cost("amazon.titan-embed-text-v2:0", 1_000_000) == 0.02
     assert estimate_cost("unknown-model", 100, 100) is None
+
+
+def converse_reply(text: str, input_tokens: int = 1000, output_tokens: int = 100) -> dict:
+    return {"output": {"message": {"role": "assistant", "content": [{"text": text}]}},
+            "usage": {"inputTokens": input_tokens, "outputTokens": output_tokens}}
+
+
+def test_rerank_reorders_sources_and_is_logged_separately(caplog):
+    bedrock = fake_bedrock([])
+    # First converse call = reranker ("2, 1"), second = the answer.
+    bedrock.converse.side_effect = [converse_reply("2, 1", 3000, 5),
+                                    converse_reply("Ja (Anhang III Nummer 4).\n\nHinweis: Dies ist keine Rechtsberatung.")]
+    qdrant = fake_qdrant([ART_5, ANNEX_III_4])
+    with caplog.at_level(logging.INFO, logger="eu_ai_act_assistant.requests"):
+        answer = answer_question("Bewerber?", k=1, use_rerank=True, qdrant=qdrant, bedrock=bedrock)
+
+    assert [h.chunk_id for h in answer.sources] == ["de-annex-iii-4"]
+    assert qdrant.query_points.call_args.kwargs["limit"] == 20  # candidates for the reranker
+    log = json.loads(caplog.records[-1].getMessage())
+    assert log["rerank"]["input_tokens"] == 3000 and log["rerank"]["output_tokens"] == 5
+    assert log["rerank"]["cost_usd"] == round(estimate_cost("qwen.qwen3-235b-a22b-2507-v1:0", 3000, 5), 6)
+    assert log["latency_ms"]["rerank"] is not None
+    assert log["input_tokens"] == 1000  # the answer call only
+    assert log["cost_usd"] > log["rerank"]["cost_usd"]  # total includes the rerank cost
+    assert log["chunks_used"] == 1
+
+
+def test_translate_feeds_bm25_and_is_logged(caplog):
+    bedrock = fake_bedrock([])
+    bedrock.converse.side_effect = [converse_reply("When do the obligations apply?", 50, 10),
+                                    converse_reply("Ab 2027.\n\nHinweis: Dies ist keine Rechtsberatung.")]
+    qdrant = fake_qdrant([ANNEX_III_4])
+    with caplog.at_level(logging.INFO, logger="eu_ai_act_assistant.requests"):
+        answer_question("Ab wann gelten die Pflichten?", use_translate=True, qdrant=qdrant, bedrock=bedrock)
+
+    # dense + BM25 (de, original) + BM25 (en, translation)
+    assert len(qdrant.query_points.call_args.kwargs["prefetch"]) == 3
+    log = json.loads(caplog.records[-1].getMessage())
+    assert log["translate"]["input_tokens"] == 50
+    assert log["latency_ms"]["translate"] is not None

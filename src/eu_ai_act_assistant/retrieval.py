@@ -1,18 +1,25 @@
-"""Find the chunks that best match a question (dense vector search in Qdrant).
+"""Find the chunks that best match a question in Qdrant.
 
-Day 1: dense search only. Day 2 adds BM25 sparse vectors, fusion and reranking.
+Two modes:
+- "dense": Titan vector search only (the Day 1 baseline).
+- "hybrid" (default): a dense search plus a BM25 sparse search per language, merged by Qdrant
+  with Reciprocal Rank Fusion (RRF). BM25 finds exact words ("Article 113", "Hochrisiko"),
+  dense search finds the same meaning in other words, RRF rewards chunks that rank high in either.
 """
 
 import uuid
 from dataclasses import dataclass
 from functools import lru_cache
+from typing import Literal
 
 from qdrant_client import QdrantClient, models
 
 from eu_ai_act_assistant.config import get_settings
-from eu_ai_act_assistant.embeddings import embed
+from eu_ai_act_assistant.embeddings import BM25_LANGUAGES, embed, embed_sparse
 
 DENSE_VECTOR = "dense"  # name of the dense vector in the collection
+SPARSE_VECTOR = "sparse"  # name of the BM25 sparse vector
+CANDIDATES = 20  # how many chunks each single search (dense, sparse) passes to the fusion
 
 
 @lru_cache
@@ -30,7 +37,7 @@ def point_id(chunk_id: str) -> str:
 @dataclass
 class Hit:
     chunk_id: str
-    score: float
+    score: float  # cosine similarity in "dense" mode; RRF fusion score in "hybrid" mode (only for ordering)
     payload: dict  # doc_type, number, part, title, chapter, language, ..., text
 
 
@@ -40,23 +47,61 @@ class RetrievalResult:
     embed_tokens: int  # tokens of the embedded question, for cost tracking
 
 
-def search(question: str, k: int = 5, language: str | None = None, qdrant=None, bedrock=None) -> RetrievalResult:
-    """Return the k chunks closest to the question. `language` ("en"/"de") limits the search
-    to one language; None searches both."""
+def language_filter(language: str | None) -> models.Filter | None:
+    if language is None:
+        return None
+    return models.Filter(must=[models.FieldCondition(key="language", match=models.MatchValue(value=language))])
+
+
+def search(
+    question: str,
+    k: int = 5,
+    language: str | None = None,
+    mode: Literal["hybrid", "dense"] = "hybrid",
+    translations: dict[str, str] | None = None,
+    qdrant=None,
+    bedrock=None,
+) -> RetrievalResult:
+    """Return the k best chunks for the question.
+
+    language: "en"/"de" searches only chunks in that language; None searches both.
+    translations: the question in other languages, e.g. {"en": "..."} for a German question.
+        BM25 only matches words of the same language, so the sparse search of each language
+        uses the text in that language if we have it, else the original question.
+    """
     qdrant = qdrant or get_qdrant_client()
-    query = embed(question, kind="query", client=bedrock)
-    query_filter = None
-    if language:
-        query_filter = models.Filter(
-            must=[models.FieldCondition(key="language", match=models.MatchValue(value=language))]
+    collection = get_settings().qdrant_collection
+    dense = embed(question, kind="query", client=bedrock)
+
+    if mode == "dense":
+        response = qdrant.query_points(
+            collection_name=collection,
+            query=dense.vector,
+            using=DENSE_VECTOR,
+            query_filter=language_filter(language),
+            limit=k,
+            with_payload=True,
         )
-    response = qdrant.query_points(
-        collection_name=get_settings().qdrant_collection,
-        query=query.vector,
-        using=DENSE_VECTOR,
-        query_filter=query_filter,
-        limit=k,
-        with_payload=True,
-    )
+    else:
+        # Dense search works across languages, so one prefetch covers all chunks.
+        prefetch = [models.Prefetch(query=dense.vector, using=DENSE_VECTOR,
+                                    filter=language_filter(language), limit=CANDIDATES)]
+        # BM25 needs the stemmer of the chunk language: one sparse search per language.
+        for lang in [language] if language else BM25_LANGUAGES:
+            text = (translations or {}).get(lang, question)
+            sparse = embed_sparse(text, kind="query", language=lang)
+            if sparse.indices:  # empty if the text has only stopwords
+                prefetch.append(models.Prefetch(
+                    query=models.SparseVector(indices=sparse.indices, values=sparse.values),
+                    using=SPARSE_VECTOR, filter=language_filter(lang), limit=CANDIDATES,
+                ))
+        response = qdrant.query_points(
+            collection_name=collection,
+            prefetch=prefetch,
+            query=models.FusionQuery(fusion=models.Fusion.RRF),
+            limit=k,
+            with_payload=True,
+        )
+
     hits = [Hit(chunk_id=p.payload["chunk_id"], score=p.score, payload=p.payload) for p in response.points]
-    return RetrievalResult(hits=hits, embed_tokens=query.tokens)
+    return RetrievalResult(hits=hits, embed_tokens=dense.tokens)
