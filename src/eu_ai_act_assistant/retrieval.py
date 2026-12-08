@@ -15,6 +15,7 @@ from typing import Literal
 from qdrant_client import QdrantClient, models
 
 from eu_ai_act_assistant.config import get_settings
+from eu_ai_act_assistant.embedding_cache import EmbeddingCache
 from eu_ai_act_assistant.embeddings import BM25_LANGUAGES, embed, embed_sparse
 
 DENSE_VECTOR = "dense"  # name of the dense vector in the collection
@@ -61,6 +62,7 @@ def search(
     translations: dict[str, str] | None = None,
     qdrant=None,
     bedrock=None,
+    embed_cache: EmbeddingCache | None = None,
 ) -> RetrievalResult:
     """Return the k best chunks for the question.
 
@@ -68,10 +70,11 @@ def search(
     translations: the question in other languages, e.g. {"en": "..."} for a German question.
         BM25 only matches words of the same language, so the sparse search of each language
         uses the text in that language if we have it, else the original question.
+    embed_cache: read the question vector from this cache if possible (evaluation runs).
     """
     qdrant = qdrant or get_qdrant_client()
     collection = get_settings().qdrant_collection
-    dense = embed(question, kind="query", client=bedrock)
+    dense = embed(question, kind="query", client=bedrock, cache=embed_cache)
 
     if mode == "dense":
         response = qdrant.query_points(

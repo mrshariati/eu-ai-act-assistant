@@ -7,6 +7,7 @@ BM25 runs locally with fastembed. It needs the language, because English and Ger
 different stemmers ("Pflichten" -> "pflicht") and stopword lists.
 """
 
+import hashlib
 import json
 from dataclasses import dataclass
 from functools import lru_cache
@@ -16,6 +17,7 @@ from fastembed import SparseTextEmbedding
 from fastembed.common.utils import remove_non_alphanumeric
 
 from eu_ai_act_assistant.config import get_bedrock_client, get_settings
+from eu_ai_act_assistant.embedding_cache import EmbeddingCache
 
 DIMENSIONS = 1024
 BM25_LANGUAGES = {"en": "english", "de": "german"}  # our language code -> fastembed stemmer
@@ -28,17 +30,34 @@ class Embedding:
     tokens: int  # input tokens, for cost tracking
 
 
-def embed(text: str, kind: Literal["passage", "query"], client=None) -> Embedding:
+def cache_key(model_id: str, kind: str, text: str) -> str:
+    """Hash of everything that changes the vector, so a cached vector is never reused
+    for another model, dimension, kind or text."""
+    return hashlib.sha256(f"{model_id}|{DIMENSIONS}|{kind}|{text}".encode()).hexdigest()
+
+
+def embed(text: str, kind: Literal["passage", "query"], client=None, cache: EmbeddingCache | None = None) -> Embedding:
+    """Dense vector of a text. With a cache (used by the evaluation), a text that was
+    embedded before is read from the cache file instead of calling Bedrock."""
     settings = get_settings()
     if settings.embed_provider != "bedrock":
         raise NotImplementedError(f"EMBED_PROVIDER={settings.embed_provider} is not supported yet")
+
+    key = cache_key(settings.embed_model_id, kind, text)
+    if cache is not None and (record := cache.get(key, text)) is not None:
+        return Embedding(vector=record["vector"], tokens=record["tokens"])
+
     client = client or get_bedrock_client()
     response = client.invoke_model(
         modelId=settings.embed_model_id,
         body=json.dumps({"inputText": text, "dimensions": DIMENSIONS, "normalize": True}),
     )
     body = json.loads(response["body"].read())
-    return Embedding(vector=body["embedding"], tokens=body["inputTextTokenCount"])
+    embedding = Embedding(vector=body["embedding"], tokens=body["inputTextTokenCount"])
+    if cache is not None:
+        cache.put(key, {"model_id": settings.embed_model_id, "kind": kind, "text": text,
+                        "vector": embedding.vector, "tokens": embedding.tokens})
+    return embedding
 
 
 @dataclass

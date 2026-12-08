@@ -17,6 +17,7 @@ from dataclasses import dataclass
 from typing import Literal
 
 from eu_ai_act_assistant.config import estimate_cost, get_settings
+from eu_ai_act_assistant.embedding_cache import EmbeddingCache
 from eu_ai_act_assistant.llm import chat
 from eu_ai_act_assistant.rerank import RERANK_CANDIDATES, rerank
 from eu_ai_act_assistant.retrieval import Hit, search
@@ -93,6 +94,7 @@ def answer_question(
     use_translate: bool = False,
     qdrant=None,
     bedrock=None,
+    embed_cache: EmbeddingCache | None = None,
 ) -> Answer:
     settings = get_settings()
     request_id = str(uuid.uuid4())
@@ -109,7 +111,7 @@ def answer_question(
 
     t = time.perf_counter()
     retrieval = search(question, k=RERANK_CANDIDATES if use_rerank else k, language=language, mode=mode,
-                       translations=translations, qdrant=qdrant, bedrock=bedrock)
+                       translations=translations, qdrant=qdrant, bedrock=bedrock, embed_cache=embed_cache)
     retrieval_ms = ms_since(t)
     hits = retrieval.hits
 
