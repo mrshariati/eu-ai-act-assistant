@@ -62,6 +62,31 @@ def _is_label(tag: Tag) -> bool:
 BLOCK_TAGS = {"div", "p", "table", "tbody", "tr", "td", "hr", "br", "col"}
 
 
+def _is_footnote_ref(tag: Tag) -> bool:
+    """A link to a footnote, e.g. "Council (<a id="src.E0001"><span class="superscript">1</span></a>)".
+    The footnotes themselves are skipped (SKIP_CLASSES), so we drop the references too."""
+    return tag.name == "a" and str(tag.get("id", "")).startswith("src.E")
+
+
+def inline_text(tag: Tag) -> str:
+    """Text of an inline element. EUR-Lex writes exponents as <span class="superscript">;
+    we write them with "^", so "10<span class="superscript">25</span>" becomes "10^25"
+    instead of the wrong number "1025"."""
+    if _is_footnote_ref(tag):
+        return ""
+    if "superscript" in _classes(tag):
+        return "^" + tag.get_text()
+    text = ""
+    for child in tag.children:
+        if isinstance(child, Comment):
+            continue
+        if isinstance(child, NavigableString):
+            text += str(child)
+        elif isinstance(child, Tag):
+            text += inline_text(child)
+    return text
+
+
 def element_text(root: Tag) -> str:
     """Turn an article or annex element (or one part of it) into readable plain text.
 
@@ -78,7 +103,8 @@ def element_text(root: Tag) -> str:
 
     def add_line(text: str) -> None:
         nonlocal pending_label
-        text = clean(text)
+        # "( )" is what is left of a dropped footnote reference, see _is_footnote_ref.
+        text = clean(re.sub(r"\s*\(\s*\)", "", text))
         if text:
             lines.append(pending_label + text)
             pending_label = ""
@@ -107,7 +133,7 @@ def element_text(root: Tag) -> str:
                 buffer = ""
                 walk(child)
             else:
-                buffer += child.get_text()
+                buffer += inline_text(child)
         add_line(buffer)
 
     walk(root)
@@ -125,13 +151,19 @@ def _chapter_of(tag: Tag) -> str:
     return ": ".join(parts)
 
 
+def clean_title(text: str) -> str:
+    """Like clean(), and drop a stray apostrophe at the end: the English EUR-Lex HTML
+    has the typo "Subject matter'" as the title of Article 1."""
+    return clean(text).rstrip("'")
+
+
 def parse_article(div: Tag) -> Section:
     heading = div.find("p", class_="title-article-norm")
     title = div.find("p", class_="stitle-article-norm")
     return Section(
         doc_type="article",
         number=div["id"].removeprefix("art_"),
-        title=clean(title.get_text(" ")) if title else "",
+        title=clean_title(title.get_text(" ")) if title else "",
         heading=clean(heading.get_text(" ")) if heading else "",
         chapter=_chapter_of(div),
         anchor=div["id"],
