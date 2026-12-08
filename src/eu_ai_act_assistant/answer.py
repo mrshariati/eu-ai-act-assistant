@@ -3,7 +3,7 @@
 CLI:  uv run python -m eu_ai_act_assistant.answer "Was ist nach Artikel 5 verboten?"
       add --rerank (chat model reorders 20 candidates) and/or --translate (BM25 in both languages)
 
-Steps: [translate] -> retrieve -> [rerank] -> answer. The optional steps are off by default
+Steps: [translate] -> search -> [rerank] -> answer. The optional steps are off by default
 until the evaluation (Day 3) shows they help; the log line has latency and cost per step.
 """
 
@@ -17,7 +17,7 @@ from dataclasses import dataclass
 from typing import Literal
 
 from eu_ai_act_assistant.config import estimate_cost, get_settings
-from eu_ai_act_assistant.embedding_cache import EmbeddingCache
+from eu_ai_act_assistant.jsonl_cache import JsonlCache
 from eu_ai_act_assistant.llm import chat
 from eu_ai_act_assistant.rerank import RERANK_CANDIDATES, rerank
 from eu_ai_act_assistant.retrieval import Hit, search
@@ -60,6 +60,7 @@ class Answer:
     sources: list[Hit]
     request_id: str
     refused: bool  # True if the answer is the fixed refusal sentence (see REFUSAL)
+    log: dict  # the JSON log record: latency, tokens, cost, models
 
 
 def _squash(text: str) -> str:
@@ -106,7 +107,15 @@ def step_log(latency_ms: int, model_id: str, input_tokens: int, output_tokens: i
             "cost_usd": None if cost is None else round(cost, 6)}
 
 
-def answer_question(
+@dataclass
+class Retrieved:
+    hits: list[Hit]  # the k chunks for the answer (after reranking, if on)
+    embed_tokens: int
+    retrieval_ms: int  # embedding + Qdrant search
+    steps: dict[str, dict | None]  # optional LLM steps: {"translate": ..., "rerank": ...}, see step_log
+
+
+def retrieve(
     question: str,
     k: int = 5,
     language: str | None = None,
@@ -115,19 +124,17 @@ def answer_question(
     use_translate: bool = False,
     qdrant=None,
     bedrock=None,
-    embed_cache: EmbeddingCache | None = None,
-) -> Answer:
-    settings = get_settings()
-    request_id = str(uuid.uuid4())
-    start = time.perf_counter()
-    steps: dict[str, dict | None] = {"translate": None, "rerank": None}  # optional steps, for the log
+    embed_cache: JsonlCache | None = None,
+    chat_cache: JsonlCache | None = None,
+) -> Retrieved:
+    """[translate] -> search -> [rerank]. Used by answer_question and by the retrieval-only evaluation."""
+    steps: dict[str, dict | None] = {"translate": None, "rerank": None}
 
     translations = None
     if use_translate and mode == "hybrid":  # only the BM25 search uses translations
-        t = time.perf_counter()
-        translation = translate_question(question, client=bedrock)
+        translation = translate_question(question, client=bedrock, cache=chat_cache)
         translations = translation.translations
-        steps["translate"] = step_log(ms_since(t), translation.model_id,
+        steps["translate"] = step_log(translation.latency_ms, translation.model_id,
                                       translation.input_tokens, translation.output_tokens)
 
     t = time.perf_counter()
@@ -137,14 +144,34 @@ def answer_question(
     hits = retrieval.hits
 
     if use_rerank:
-        t = time.perf_counter()
-        reranked = rerank(question, hits, k, client=bedrock)
+        reranked = rerank(question, hits, k, client=bedrock, cache=chat_cache)
         hits = reranked.hits
-        steps["rerank"] = step_log(ms_since(t), reranked.model_id, reranked.input_tokens, reranked.output_tokens)
+        steps["rerank"] = step_log(reranked.latency_ms, reranked.model_id, reranked.input_tokens, reranked.output_tokens)
 
-    t = time.perf_counter()
-    result = chat(SYSTEM_PROMPT, build_prompt(question, hits), client=bedrock)
-    llm_ms = ms_since(t)
+    return Retrieved(hits=hits, embed_tokens=retrieval.embed_tokens, retrieval_ms=retrieval_ms, steps=steps)
+
+
+def answer_question(
+    question: str,
+    k: int = 5,
+    language: str | None = None,
+    mode: Literal["hybrid", "dense"] = "hybrid",
+    use_rerank: bool = False,
+    use_translate: bool = False,
+    qdrant=None,
+    bedrock=None,
+    embed_cache: JsonlCache | None = None,
+    chat_cache: JsonlCache | None = None,
+) -> Answer:
+    settings = get_settings()
+    request_id = str(uuid.uuid4())
+    start = time.perf_counter()
+
+    retrieved = retrieve(question, k=k, language=language, mode=mode, use_rerank=use_rerank,
+                         use_translate=use_translate, qdrant=qdrant, bedrock=bedrock,
+                         embed_cache=embed_cache, chat_cache=chat_cache)
+    hits, steps = retrieved.hits, retrieved.steps
+    result = chat(SYSTEM_PROMPT, build_prompt(question, hits), client=bedrock, cache=chat_cache)
 
     text = result.text
     if not has_disclaimer(text):
@@ -153,22 +180,22 @@ def answer_question(
 
     # Total cost = answer + question embedding + optional steps; None if any price is unknown.
     costs = [estimate_cost(result.model_id, result.input_tokens, result.output_tokens),
-             estimate_cost(settings.embed_model_id, retrieval.embed_tokens)]
+             estimate_cost(settings.embed_model_id, retrieved.embed_tokens)]
     costs += [step["cost_usd"] for step in steps.values() if step is not None]
     # One JSON line per request. No question or answer text: they may contain personal data.
-    logger.info(json.dumps({
+    record = {
         "request_id": request_id,
         "retrieval_mode": mode,
         "latency_ms": {
             "translate": steps["translate"]["latency_ms"] if steps["translate"] else None,
-            "retrieval": retrieval_ms,
+            "retrieval": retrieved.retrieval_ms,
             "rerank": steps["rerank"]["latency_ms"] if steps["rerank"] else None,
-            "llm": llm_ms,
-            "total": ms_since(start),
+            "llm": result.latency_ms,
+            "total": ms_since(start),  # wall clock; small when results come from the cache
         },
         "input_tokens": result.input_tokens,  # tokens of the answer call; optional steps below
         "output_tokens": result.output_tokens,
-        "embed_tokens": retrieval.embed_tokens,
+        "embed_tokens": retrieved.embed_tokens,
         "translate": steps["translate"],
         "rerank": steps["rerank"],
         "cost_usd": None if None in costs else round(sum(costs), 6),
@@ -176,8 +203,9 @@ def answer_question(
         "embed_model_id": settings.embed_model_id,
         "chunks_used": len(hits),
         "refused": refused,  # whether the answer is the fixed refusal sentence
-    }))
-    return Answer(text=text, sources=hits, request_id=request_id, refused=refused)
+    }
+    logger.info(json.dumps(record))
+    return Answer(text=text, sources=hits, request_id=request_id, refused=refused, log=record)
 
 
 def main() -> None:

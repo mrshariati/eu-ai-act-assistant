@@ -7,7 +7,6 @@ BM25 runs locally with fastembed. It needs the language, because English and Ger
 different stemmers ("Pflichten" -> "pflicht") and stopword lists.
 """
 
-import hashlib
 import json
 from dataclasses import dataclass
 from functools import lru_cache
@@ -17,7 +16,7 @@ from fastembed import SparseTextEmbedding
 from fastembed.common.utils import remove_non_alphanumeric
 
 from eu_ai_act_assistant.config import get_bedrock_client, get_settings
-from eu_ai_act_assistant.embedding_cache import EmbeddingCache
+from eu_ai_act_assistant.jsonl_cache import JsonlCache, make_key
 
 DIMENSIONS = 1024
 BM25_LANGUAGES = {"en": "english", "de": "german"}  # our language code -> fastembed stemmer
@@ -33,10 +32,10 @@ class Embedding:
 def cache_key(model_id: str, kind: str, text: str) -> str:
     """Hash of everything that changes the vector, so a cached vector is never reused
     for another model, dimension, kind or text."""
-    return hashlib.sha256(f"{model_id}|{DIMENSIONS}|{kind}|{text}".encode()).hexdigest()
+    return make_key(model_id, str(DIMENSIONS), kind, text)
 
 
-def embed(text: str, kind: Literal["passage", "query"], client=None, cache: EmbeddingCache | None = None) -> Embedding:
+def embed(text: str, kind: Literal["passage", "query"], client=None, cache: JsonlCache | None = None) -> Embedding:
     """Dense vector of a text. With a cache (used by the evaluation), a text that was
     embedded before is read from the cache file instead of calling Bedrock."""
     settings = get_settings()
