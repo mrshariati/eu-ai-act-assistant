@@ -120,14 +120,24 @@ def score_answer(question: dict, answer: str, refused: bool, retrieved_chunk_ids
         "cited": sorted(cited),
         "citations_grounded": (cited <= retrieved_docs) if cited else None,
         "citation_correct": None if out_of_scope else bool(cited & expected_docs),
+        "note_language_ok": note_in_language(answer, question["language"]),
     }
+
+
+NOTE_MARKERS = {"en": "legal advice", "de": "rechtsberatung"}
+
+
+def note_in_language(answer: str, language: str) -> bool:
+    """The "not legal advice" note is in the language of the question (and present)."""
+    return NOTE_MARKERS[language] in answer.lower()
 
 
 # --- Metrics over all questions -----------------------------------------------------------
 
-def _rate(values: list) -> float | None:
+def _rate(values: list) -> tuple[float | None, int]:
+    """(share of True values, number of values); None values (not applicable) are left out."""
     values = [v for v in values if v is not None]
-    return round(mean(values), 3) if values else None
+    return (round(mean(values), 3) if values else None), len(values)
 
 
 def percentile(values: list[float], p: int) -> float | None:
@@ -141,26 +151,66 @@ def percentile(values: list[float], p: int) -> float | None:
 
 def aggregate(rows: list[dict]) -> dict:
     """Metrics for a run. Each row has "type" and the keys of score_retrieval and, in a
-    full run, score_answer plus "cost_usd" and "latency_ms"."""
+    full run, score_answer plus "cost_usd" and "latency_ms".
+    metrics["counts"] says how many questions each rate is computed over (for the tolerance)."""
     answerable = [r for r in rows if r["type"] != "out_of_scope"]
     out_of_scope = [r for r in rows if r["type"] == "out_of_scope"]
-    metrics = {
-        "questions": len(rows),
-        "recall_at_k": _rate([r["hit"] for r in answerable]),
-    }
-    if "correct" not in rows[0]:  # retrieval-only run
-        return metrics
-    costs = [r["cost_usd"] for r in rows]
-    latencies = [r["latency_ms"] for r in rows]
-    metrics |= {
-        "answer_correctness": _rate([r["correct"] for r in answerable]),
-        "citation_accuracy": _rate([r["citation_correct"] for r in answerable]),
-        "citations_grounded": _rate([r["citations_grounded"] for r in rows]),
-        "correct_refusal_rate": _rate([r["refused"] for r in out_of_scope]),
-        "false_refusal_rate": _rate([r["refused"] for r in answerable]),
-        "cost_usd_per_question": None if None in costs else round(mean(costs), 6),
-        "cost_usd_total": None if None in costs else round(sum(costs), 4),
-        "latency_ms_p50": percentile(latencies, 50),
-        "latency_ms_p95": percentile(latencies, 95),
-    }
+    rates = {"recall_at_k": _rate([r["hit"] for r in answerable])}
+    if "correct" in rows[0]:  # full run (not retrieval-only)
+        rates |= {
+            "answer_correctness": _rate([r["correct"] for r in answerable]),
+            "citation_accuracy": _rate([r["citation_correct"] for r in answerable]),
+            "citations_grounded": _rate([r["citations_grounded"] for r in rows]),
+            "correct_refusal_rate": _rate([r["refused"] for r in out_of_scope]),
+            "false_refusal_rate": _rate([r["refused"] for r in answerable]),
+            "note_language_ok": _rate([r["note_language_ok"] for r in rows]),
+        }
+    metrics: dict = {"questions": len(rows)} | {name: value for name, (value, _) in rates.items()}
+    if "correct" in rows[0]:
+        costs = [r["cost_usd"] for r in rows]
+        latencies = [r["latency_ms"] for r in rows]
+        metrics |= {
+            "cost_usd_per_question": None if None in costs else round(mean(costs), 6),
+            "cost_usd_total": None if None in costs else round(sum(costs), 4),
+            "latency_ms_p50": percentile(latencies, 50),
+            "latency_ms_p95": percentile(latencies, 95),
+        }
+    metrics["counts"] = {name: n for name, (_, n) in rates.items()}
     return metrics
+
+
+# --- Regression check against the baseline ------------------------------------------------
+
+LOWER_IS_BETTER = {"false_refusal_rate"}
+TOLERANCE_SHARE = 0.04  # a rate may get worse by 4 % of its questions, but at least 1 question
+COST_TOLERANCE = 0.20  # cost per question may rise by 20 %
+REPORT_ONLY = {"latency_ms_p50", "latency_ms_p95", "cost_usd_total", "questions"}  # never fail
+
+
+def allowed_drop(n: int) -> float:
+    """How much a rate over n questions may get worse: 4 % of n questions, at least 1."""
+    return max(1, round(TOLERANCE_SHARE * n)) / n
+
+
+def compare_to_baseline(metrics: dict, baseline: dict) -> list[dict]:
+    """One row per metric: baseline, now, allowed limit and whether it passes.
+    A metric that is missing (None) in the run but set in the baseline fails."""
+    rows = []
+    for name, base in baseline.items():
+        if name == "counts" or base is None:
+            continue
+        now = metrics.get(name)
+        if name in REPORT_ONLY:
+            rows.append({"metric": name, "baseline": base, "now": now, "limit": None, "ok": True})
+            continue
+        if name == "cost_usd_per_question":
+            limit = round(base * (1 + COST_TOLERANCE), 6)
+            ok = now is not None and now <= limit
+        elif name in LOWER_IS_BETTER:
+            limit = round(base + allowed_drop(metrics["counts"][name]), 3)
+            ok = now is not None and now <= limit
+        else:
+            limit = round(base - allowed_drop(metrics["counts"][name]), 3)
+            ok = now is not None and now >= limit
+        rows.append({"metric": name, "baseline": base, "now": now, "limit": limit, "ok": ok})
+    return rows

@@ -4,12 +4,15 @@ Full run (retrieval + answers):     uv run python eval/run_eval.py
 Retrieval only (no chat calls):     uv run python eval/run_eval.py --retrieval-only
 Never call Bedrock (CI tier 1):     uv run python eval/run_eval.py --retrieval-only --offline
 Other configurations:               --mode dense, --rerank, --translate, --model <chat model id>
+Regression check (CI):              add --check-baseline   (exit code 1 if a metric got worse)
+Accept the current numbers:         add --update-baseline  (then commit eval/baseline.json)
 
 Question embeddings and chat replies are cached in eval/cache/, so a repeated run only pays
 for what changed (new questions, another prompt, other retrieved chunks, another model).
 """
 
 import argparse
+import hashlib
 import json
 import logging
 import os
@@ -20,11 +23,12 @@ from pathlib import Path
 
 from eu_ai_act_assistant import config
 from eu_ai_act_assistant.answer import answer_question, retrieve
-from eu_ai_act_assistant.evaluation import aggregate, score_answer, score_retrieval
+from eu_ai_act_assistant.evaluation import aggregate, compare_to_baseline, score_answer, score_retrieval
 from eu_ai_act_assistant.jsonl_cache import CHAT_PATH, EMBEDDINGS_PATH, JsonlCache
 
 QUESTIONS_PATH = Path("eval/questions.jsonl")
 RESULTS_DIR = Path("eval/results")
+BASELINE_PATH = Path("eval/baseline.json")
 
 
 def parse_args() -> argparse.Namespace:
@@ -37,6 +41,8 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--model", help="chat model ID (default: CHAT_MODEL_ID from .env)")
     parser.add_argument("-k", type=int, default=5, help="chunks per question (default 5)")
     parser.add_argument("--ids", help="only these question IDs, comma-separated (e.g. en-01,de-01)")
+    parser.add_argument("--check-baseline", action="store_true", help="fail if a metric is worse than eval/baseline.json")
+    parser.add_argument("--update-baseline", action="store_true", help="store this run's metrics as the new baseline")
     return parser.parse_args()
 
 
@@ -135,6 +141,48 @@ def main() -> None:
     print_report(metrics, rows, name)
     print(f"\n  cache: {result['cache']}, {result['run_seconds']} s")
     print(f"  written: {out}")
+
+    if args.ids and (args.check_baseline or args.update_baseline):
+        sys.exit("The baseline is for the whole question set; run without --ids.")
+    questions_hash = hashlib.sha256(QUESTIONS_PATH.read_bytes()).hexdigest()
+    if args.update_baseline:
+        update_baseline(name, metrics, questions_hash, out)
+    if args.check_baseline:
+        sys.exit(0 if check_baseline(name, metrics, questions_hash) else 1)
+
+
+def load_baseline() -> dict:
+    return json.loads(BASELINE_PATH.read_text(encoding="utf-8")) if BASELINE_PATH.exists() else {}
+
+
+def update_baseline(name: str, metrics: dict, questions_hash: str, result_file: Path) -> None:
+    """Store this run as the baseline of its configuration (one entry per configuration)."""
+    baseline = load_baseline()
+    baseline[name] = {"questions_sha256": questions_hash, "source": str(result_file), "metrics": metrics}
+    BASELINE_PATH.write_text(json.dumps(baseline, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+    print(f"  baseline updated: {BASELINE_PATH} [{name}]")
+
+
+def check_baseline(name: str, metrics: dict, questions_hash: str) -> bool:
+    """Print metric / baseline / now / limit and return False if any metric is beyond its limit."""
+    entry = load_baseline().get(name)
+    if entry is None:
+        print(f"\n  FAIL: no baseline for configuration {name!r} in {BASELINE_PATH}. "
+              f"Run once with --update-baseline and commit the file.")
+        return False
+    if entry["questions_sha256"] != questions_hash:
+        print(f"\n  FAIL: {QUESTIONS_PATH} changed since the baseline was made, so the numbers are not "
+              f"comparable. Run with --update-baseline and commit {BASELINE_PATH} with the new questions.")
+        return False
+    rows = compare_to_baseline(metrics, entry["metrics"])
+    print(f"\n  {'metric':24} {'baseline':>10} {'now':>10} {'limit':>10}")
+    for r in rows:
+        status = "info" if r["limit"] is None else ("ok" if r["ok"] else "WORSE")
+        limit = "" if r["limit"] is None else r["limit"]
+        print(f"  {r['metric']:24} {r['baseline']!s:>10} {r['now']!s:>10} {limit!s:>10}  {status}")
+    failed = [r["metric"] for r in rows if not r["ok"]]
+    print(f"\n  Regression check: {'FAILED (' + ', '.join(failed) + ')' if failed else 'passed'}")
+    return not failed
 
 
 if __name__ == "__main__":
