@@ -141,3 +141,29 @@ def test_translate_feeds_bm25_and_is_logged(caplog):
     log = json.loads(caplog.records[-1].getMessage())
     assert log["translate"]["input_tokens"] == 50
     assert log["latency_ms"]["translate"] is not None
+
+
+def test_is_refusal_recognises_both_sentences_tolerantly():
+    from eu_ai_act_assistant.answer import REFUSAL, is_refusal
+    assert is_refusal(REFUSAL["en"] + "\n\nNote: This is not legal advice.")
+    assert is_refusal("  der ABGERUFENE Text der KI-Verordnung\ndeckt diese Frage nicht ab")
+    assert not is_refusal("Subliminal techniques are prohibited (Article 5(1)(a)).")
+
+
+def test_prompt_contains_the_refusal_sentences():
+    from eu_ai_act_assistant.answer import REFUSAL, SYSTEM_PROMPT
+    assert REFUSAL["en"] in SYSTEM_PROMPT and REFUSAL["de"] in SYSTEM_PROMPT
+
+
+def test_refusal_is_returned_and_logged(caplog):
+    from eu_ai_act_assistant.answer import REFUSAL
+    bedrock = fake_bedrock([{"text": REFUSAL["en"] + "\n\nNote: This is not legal advice."}])
+    with caplog.at_level(logging.INFO, logger="eu_ai_act_assistant.requests"):
+        answer = answer_question("What is the capital of France?", qdrant=fake_qdrant([ART_5]), bedrock=bedrock)
+    assert answer.refused
+    assert json.loads(caplog.records[-1].getMessage())["refused"] is True
+
+
+def test_normal_answer_is_not_a_refusal():
+    bedrock = fake_bedrock([{"text": "Subliminal techniques (Article 5(1)(a)).\n\nNote: This is not legal advice."}])
+    assert not answer_question("What is prohibited?", qdrant=fake_qdrant([ART_5]), bedrock=bedrock).refused

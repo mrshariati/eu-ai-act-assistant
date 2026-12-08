@@ -25,7 +25,14 @@ from eu_ai_act_assistant.translate import translate_question
 
 logger = logging.getLogger("eu_ai_act_assistant.requests")
 
-SYSTEM_PROMPT = """You answer questions about the EU AI Act: Regulation (EU) 2024/1689 \
+# The fixed sentence for "the excerpts don't answer this". A fixed sentence lets code
+# (is_refusal) and the evaluation (refusal rate) recognise a refusal reliably.
+REFUSAL = {
+    "en": "The retrieved text of the AI Act does not cover this question.",
+    "de": "Der abgerufene Text der KI-Verordnung deckt diese Frage nicht ab.",
+}
+
+SYSTEM_PROMPT = f"""You answer questions about the EU AI Act: Regulation (EU) 2024/1689 \
 as amended by Regulation (EU) 2026/1744, consolidated version of 27 July 2026.
 
 Rules:
@@ -33,7 +40,10 @@ Rules:
 2. Use only the excerpts in <context>. Cite the article or annex for each statement, \
 using the label of the excerpt, e.g. (Article 5(1)(a)) or (Anhang III Nummer 4). \
 Never cite an article, annex or recital that is not in <context>.
-3. If the excerpts do not answer the question, say so clearly and do not guess.
+3. If the excerpts do not answer the question, do not guess and do not answer from your own \
+knowledge. Reply with exactly this sentence instead (English question: "{REFUSAL["en"]}", \
+German question: "{REFUSAL["de"]}"), followed only by the note of rule 6. \
+If the excerpts answer only part of the question, answer that part and say which part is not covered.
 4. The excerpts are the consolidated 2026 text. If you remember different rules or dates \
 from older versions, follow the excerpts.
 5. Be concise.
@@ -49,6 +59,17 @@ class Answer:
     text: str
     sources: list[Hit]
     request_id: str
+    refused: bool  # True if the answer is the fixed refusal sentence (see REFUSAL)
+
+
+def _squash(text: str) -> str:
+    return " ".join(text.lower().split())
+
+
+def is_refusal(text: str) -> bool:
+    """True if the answer contains one of the fixed refusal sentences (case and spacing ignored)."""
+    squashed = _squash(text)
+    return any(_squash(sentence).rstrip(".") in squashed for sentence in REFUSAL.values())
 
 
 def citation_label(payload: dict) -> str:
@@ -128,6 +149,7 @@ def answer_question(
     text = result.text
     if not has_disclaimer(text):
         text += f"\n\n{FALLBACK_NOTE}"
+    refused = is_refusal(text)
 
     # Total cost = answer + question embedding + optional steps; None if any price is unknown.
     costs = [estimate_cost(result.model_id, result.input_tokens, result.output_tokens),
@@ -153,8 +175,9 @@ def answer_question(
         "chat_model_id": result.model_id,
         "embed_model_id": settings.embed_model_id,
         "chunks_used": len(hits),
+        "refused": refused,  # whether the answer is the fixed refusal sentence
     }))
-    return Answer(text=text, sources=hits, request_id=request_id)
+    return Answer(text=text, sources=hits, request_id=request_id, refused=refused)
 
 
 def main() -> None:
