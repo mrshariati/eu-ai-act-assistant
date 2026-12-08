@@ -15,12 +15,15 @@ from typing import Literal
 from qdrant_client import QdrantClient, models
 
 from eu_ai_act_assistant.config import get_settings
-from eu_ai_act_assistant.embedding_cache import EmbeddingCache
+from eu_ai_act_assistant.jsonl_cache import JsonlCache
 from eu_ai_act_assistant.embeddings import BM25_LANGUAGES, embed, embed_sparse
 
 DENSE_VECTOR = "dense"  # name of the dense vector in the collection
 SPARSE_VECTOR = "sparse"  # name of the BM25 sparse vector
 CANDIDATES = 20  # how many chunks each single search (dense, sparse) passes to the fusion
+# Extra results we fetch beyond k, so that chunks with the same score as the k-th one are
+# all seen before we sort ties by chunk ID (see search).
+TIE_MARGIN = 10
 
 
 @lru_cache
@@ -62,7 +65,7 @@ def search(
     translations: dict[str, str] | None = None,
     qdrant=None,
     bedrock=None,
-    embed_cache: EmbeddingCache | None = None,
+    embed_cache: JsonlCache | None = None,
 ) -> RetrievalResult:
     """Return the k best chunks for the question.
 
@@ -82,7 +85,7 @@ def search(
             query=dense.vector,
             using=DENSE_VECTOR,
             query_filter=language_filter(language),
-            limit=k,
+            limit=k + TIE_MARGIN,
             with_payload=True,
         )
     else:
@@ -102,9 +105,13 @@ def search(
             collection_name=collection,
             prefetch=prefetch,
             query=models.FusionQuery(fusion=models.Fusion.RRF),
-            limit=k,
+            limit=k + TIE_MARGIN,
             with_payload=True,
         )
 
     hits = [Hit(chunk_id=p.payload["chunk_id"], score=p.score, payload=p.payload) for p in response.points]
-    return RetrievalResult(hits=hits, embed_tokens=dense.tokens)
+    # RRF often gives several chunks exactly the same score, and Qdrant returns ties in any
+    # order. Sorting ties by chunk ID makes the same question always give the same k chunks,
+    # so evaluation runs are reproducible and cached answers can be reused.
+    hits.sort(key=lambda h: (-h.score, h.chunk_id))
+    return RetrievalResult(hits=hits[:k], embed_tokens=dense.tokens)

@@ -72,7 +72,7 @@ def test_answer_question_end_to_end_with_fakes(caplog):
     # The (hybrid) search used k and the language filter in every prefetch.
     kwargs = qdrant.query_points.call_args.kwargs
     assert kwargs["collection_name"] == "test_collection"
-    assert kwargs["limit"] == 3
+    assert kwargs["limit"] == 3 + 10  # k + TIE_MARGIN
     assert all(p.filter.must[0].match.value == "en" for p in kwargs["prefetch"])
 
     # Exactly one JSON log line, without the question text.
@@ -110,15 +110,16 @@ def converse_reply(text: str, input_tokens: int = 1000, output_tokens: int = 100
 
 def test_rerank_reorders_sources_and_is_logged_separately(caplog):
     bedrock = fake_bedrock([])
-    # First converse call = reranker ("2, 1"), second = the answer.
+    # Both fake hits have score 0.5, so search sorts the tie by chunk ID: [de-annex-iii-4, en-art-5].
+    # First converse call = reranker ("2, 1": en-art-5 first), second = the answer.
     bedrock.converse.side_effect = [converse_reply("2, 1", 3000, 5),
-                                    converse_reply("Ja (Anhang III Nummer 4).\n\nHinweis: Dies ist keine Rechtsberatung.")]
-    qdrant = fake_qdrant([ART_5, ANNEX_III_4])
+                                    converse_reply("Subliminal techniques (Article 5).\n\nNote: This is not legal advice.")]
+    qdrant = fake_qdrant([ANNEX_III_4, ART_5])
     with caplog.at_level(logging.INFO, logger="eu_ai_act_assistant.requests"):
         answer = answer_question("Bewerber?", k=1, use_rerank=True, qdrant=qdrant, bedrock=bedrock)
 
-    assert [h.chunk_id for h in answer.sources] == ["de-annex-iii-4"]
-    assert qdrant.query_points.call_args.kwargs["limit"] == 20  # candidates for the reranker
+    assert [h.chunk_id for h in answer.sources] == ["en-art-5"]
+    assert qdrant.query_points.call_args.kwargs["limit"] == 20 + 10  # reranker candidates + TIE_MARGIN
     log = json.loads(caplog.records[-1].getMessage())
     assert log["rerank"]["input_tokens"] == 3000 and log["rerank"]["output_tokens"] == 5
     assert log["rerank"]["cost_usd"] == round(estimate_cost("qwen.qwen3-235b-a22b-2507-v1:0", 3000, 5), 6)
