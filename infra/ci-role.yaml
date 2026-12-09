@@ -1,0 +1,90 @@
+# IAM role that GitHub Actions uses to call Bedrock for the evaluation, without stored keys.
+#
+# How it works (OpenID Connect, OIDC): GitHub gives each workflow run a short-lived signed token
+# that says which repository and event it comes from. AWS checks the signature against the
+# OIDC provider below and, if the trust policy matches, hands out credentials for this role
+# that are valid for at most one hour.
+#
+# Deploy once (on the host or in the dev container, after `aws login --profile euaiact`):
+#   aws cloudformation deploy --template-file infra/ci-role.yaml --stack-name eu-ai-act-ci \
+#     --capabilities CAPABILITY_NAMED_IAM --region eu-north-1 --profile euaiact
+# IAM roles and OIDC providers cost nothing; only the Bedrock calls of the evaluation are billed.
+
+AWSTemplateFormatVersion: "2010-09-09"
+Description: GitHub Actions OIDC role for the EU AI Act Assistant evaluation (Bedrock invoke only, eu-north-1)
+
+Parameters:
+  GitHubRepo:
+    Type: String
+    Default: mrshariati/eu-ai-act-assistant
+    Description: owner/name of the only repository that may use the role
+  CreateOidcProvider:
+    Type: String
+    AllowedValues: ["true", "false"]
+    Default: "true"
+    Description: '"false" if the account already has the provider token.actions.githubusercontent.com (an account can have it only once)'
+  ModelIds:
+    Type: CommaDelimitedList
+    Default: amazon.titan-embed-text-v2:0,qwen.qwen3-235b-a22b-2507-v1:0
+    Description: Bedrock models the evaluation may call (add the models of the comparison here)
+
+Conditions:
+  CreateProvider: !Equals [!Ref CreateOidcProvider, "true"]
+
+Resources:
+  GitHubOidcProvider:
+    Type: AWS::IAM::OIDCProvider
+    Condition: CreateProvider
+    Properties:
+      Url: https://token.actions.githubusercontent.com
+      ClientIdList: [sts.amazonaws.com]
+      # GitHub's certificate thumbprints. AWS verifies GitHub tokens through its own trusted
+      # certificate store, but older API versions require the field.
+      ThumbprintList:
+        - 6938fd4d98bab03faadb97b34396831e3780aea1
+        - 1c58a3a8518e8759bf075b76b750d4f2df264fcd
+
+  CiRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: eu-ai-act-ci
+      Description: Used by GitHub Actions of the EU AI Act Assistant to run the evaluation
+      MaxSessionDuration: 3600
+      # Trust policy: WHO may use the role. Only GitHub tokens for this repository, and only from
+      # pull requests or the main branch. Pull requests from forks get no token from GitHub.
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal:
+              Federated: !Sub arn:aws:iam::${AWS::AccountId}:oidc-provider/token.actions.githubusercontent.com
+            Action: sts:AssumeRoleWithWebIdentity
+            Condition:
+              StringEquals:
+                token.actions.githubusercontent.com:aud: sts.amazonaws.com
+              StringLike:
+                token.actions.githubusercontent.com:sub:
+                  - !Sub repo:${GitHubRepo}:pull_request
+                  - !Sub repo:${GitHubRepo}:ref:refs/heads/main
+      # Permission policy: WHAT the role may do. Only invoke the listed models in this Region.
+      # (The Converse API is authorised through bedrock:InvokeModel.)
+      Policies:
+        - PolicyName: bedrock-invoke-eval-models
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Effect: Allow
+                Action: bedrock:InvokeModel
+                # One ARN per model ID: join the IDs with the ARN prefix in between, then split.
+                Resource: !Split
+                  - ","
+                  - !Sub
+                    - arn:aws:bedrock:${AWS::Region}::foundation-model/${Models}
+                    - Models: !Join
+                        - !Sub ",arn:aws:bedrock:${AWS::Region}::foundation-model/"
+                        - !Ref ModelIds
+
+Outputs:
+  RoleArn:
+    Description: Store this as the GitHub secret AWS_CI_ROLE_ARN
+    Value: !GetAtt CiRole.Arn

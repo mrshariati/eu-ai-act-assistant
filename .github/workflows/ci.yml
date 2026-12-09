@@ -1,0 +1,59 @@
+# Tier 1: runs on every push to a pull request and on main. Free: no AWS at all.
+# - unit tests (Bedrock and Qdrant are mocked)
+# - retrieval evaluation (recall@k) with --offline: question embeddings come from the committed
+#   cache eval/cache/embeddings.jsonl, Qdrant is searched for real (needs only the Qdrant secrets)
+# - regression check against eval/baseline.json
+
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+# A new push to the same pull request cancels the run that is still going.
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  tests-and-retrieval:
+    name: Tests + retrieval evaluation
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true  # reuse downloaded packages between runs
+
+      - name: Install packages
+        run: uv sync --locked
+
+      # fastembed downloads the BM25 stemmer and stopword files once; keep them between runs.
+      - uses: actions/cache@v4
+        with:
+          path: /tmp/fastembed_cache
+          key: fastembed-bm25-v1
+
+      - name: Unit tests
+        run: uv run pytest
+
+      - name: Retrieval evaluation (offline) + regression check
+        run: uv run python eval/run_eval.py --retrieval-only --offline --check-baseline
+        env:
+          AWS_REGION: eu-north-1
+          QDRANT_URL: ${{ secrets.QDRANT_URL }}
+          QDRANT_API_KEY: ${{ secrets.QDRANT_API_KEY }}
+
+      - name: Keep the results file
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: retrieval-results
+          path: eval/results/
+          retention-days: 14
