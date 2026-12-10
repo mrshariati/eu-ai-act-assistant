@@ -46,9 +46,10 @@ def normalize_dates(text: str) -> str:
 
 
 def normalize(text: str) -> str:
-    """Dates as ISO, lower case, typographic apostrophes as ', and no whitespace at all
-    (so "7 %" matches "7%" and "35 000 000" matches "35000000")."""
-    text = normalize_dates(text).lower().replace("’", "'")
+    """Dates as ISO, lower case, typographic apostrophes as ', non-breaking hyphens (U+2011,
+    used by gpt-oss) as -, no Markdown bold, and no whitespace at all (so "7 %" matches "7%"
+    and "35 000 000" matches "35000000")."""
+    text = normalize_dates(text.replace("**", "")).lower().replace("’", "'").replace("\u2011", "-")
     return re.sub(r"\s+", "", text)
 
 

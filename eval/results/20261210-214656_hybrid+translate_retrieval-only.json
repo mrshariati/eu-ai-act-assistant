@@ -1,6 +1,6 @@
 {
   "config": "hybrid+translate_retrieval-only",
-  "date": "2026-12-10T21:14:22+00:00",
+  "date": "2026-12-10T21:46:56+00:00",
   "chat_model_id": null,
   "embed_model_id": "amazon.titan-embed-text-v2:0",
   "options": {
@@ -10,16 +10,16 @@
     "k": 5
   },
   "metrics": {
-    "questions": 54,
-    "recall_at_k": 0.917,
+    "questions": 66,
+    "recall_at_k": 0.933,
     "counts": {
-      "recall_at_k": 48
+      "recall_at_k": 60
     }
   },
   "cache": {
-    "embed_hits": 54,
+    "embed_hits": 66,
     "embed_misses": 0,
-    "chat_hits": 54,
+    "chat_hits": 66,
     "chat_misses": 0
   },
   "run_seconds": 4,
@@ -311,6 +311,84 @@
       "hit": false
     },
     {
+      "id": "en-23",
+      "type": "in_scope",
+      "language": "en",
+      "retrieved": [
+        "art-3-23",
+        "art-3-23",
+        "art-7",
+        "art-12",
+        "art-12"
+      ],
+      "hit": true
+    },
+    {
+      "id": "en-24",
+      "type": "in_scope",
+      "language": "en",
+      "retrieved": [
+        "art-48",
+        "art-3-65",
+        "art-92",
+        "art-3-65",
+        "art-79"
+      ],
+      "hit": true
+    },
+    {
+      "id": "en-25",
+      "type": "in_scope",
+      "language": "en",
+      "retrieved": [
+        "art-3-49",
+        "art-73",
+        "art-3-49",
+        "art-73",
+        "art-3-2"
+      ],
+      "hit": true
+    },
+    {
+      "id": "en-26",
+      "type": "in_scope",
+      "language": "en",
+      "retrieved": [
+        "art-52",
+        "art-3-63",
+        "art-3-66",
+        "art-53",
+        "art-51"
+      ],
+      "hit": true
+    },
+    {
+      "id": "en-27",
+      "type": "in_scope",
+      "language": "en",
+      "retrieved": [
+        "art-24",
+        "art-25",
+        "art-6",
+        "art-26",
+        "art-7"
+      ],
+      "hit": true
+    },
+    {
+      "id": "en-28",
+      "type": "in_scope",
+      "language": "en",
+      "retrieved": [
+        "art-51",
+        "art-52",
+        "annex-xiii",
+        "art-20",
+        "art-53"
+      ],
+      "hit": true
+    },
+    {
       "id": "de-01",
       "type": "in_scope",
       "language": "de",
@@ -567,6 +645,84 @@
         "art-26",
         "annex-iii-4",
         "art-14"
+      ],
+      "hit": true
+    },
+    {
+      "id": "de-21",
+      "type": "in_scope",
+      "language": "de",
+      "retrieved": [
+        "art-3-1",
+        "art-20",
+        "art-108",
+        "art-2",
+        "art-23"
+      ],
+      "hit": true
+    },
+    {
+      "id": "de-22",
+      "type": "in_scope",
+      "language": "de",
+      "retrieved": [
+        "art-25",
+        "art-2",
+        "art-3-3",
+        "art-3-57",
+        "art-3-57"
+      ],
+      "hit": true
+    },
+    {
+      "id": "de-23",
+      "type": "in_scope",
+      "language": "de",
+      "retrieved": [
+        "art-3-60",
+        "art-50",
+        "art-3-56",
+        "art-2",
+        "art-3-60"
+      ],
+      "hit": true
+    },
+    {
+      "id": "de-24",
+      "type": "in_scope",
+      "language": "de",
+      "retrieved": [
+        "art-3-12",
+        "art-48",
+        "art-3-18",
+        "art-3-1",
+        "art-9"
+      ],
+      "hit": true
+    },
+    {
+      "id": "de-25",
+      "type": "in_scope",
+      "language": "de",
+      "retrieved": [
+        "art-47",
+        "art-16",
+        "art-23",
+        "art-23",
+        "art-47"
+      ],
+      "hit": true
+    },
+    {
+      "id": "de-26",
+      "type": "in_scope",
+      "language": "de",
+      "retrieved": [
+        "art-48",
+        "art-48",
+        "art-3-24",
+        "art-16",
+        "art-83"
       ],
       "hit": true
     },

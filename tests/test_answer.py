@@ -186,3 +186,9 @@ def test_cross_language_search_is_translated():
     bedrock = fake_bedrock([{"text": "x"}])
     answer = answer_question("Welche Praktiken sind verboten?", language="en", qdrant=fake_qdrant([ART_5]), bedrock=bedrock)
     assert bedrock.converse.call_count == 2 and answer.log["translate"] is not None
+
+
+def test_refusal_with_non_breaking_hyphen_is_recognised():
+    from eu_ai_act_assistant.answer import REFUSAL, is_refusal
+
+    assert is_refusal(REFUSAL["de"].replace("-", "\u2011"))  # gpt-oss writes "KI\u2011Verordnung"

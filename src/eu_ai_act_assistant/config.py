@@ -13,11 +13,15 @@ from botocore.config import Config
 from dotenv import load_dotenv
 
 # Prices in USD per 1 million tokens: (input, output). Embedding models have no output.
-# Source: AWS Bedrock pricing page (on-demand). Check the eu-north-1 prices there and update.
+# Source: AWS Price List API, eu-north-1, on-demand standard tier (chat models: 10 December 2026).
 PRICES_PER_MILLION_TOKENS: dict[str, tuple[float, float]] = {
     "amazon.titan-embed-text-v2:0": (0.02, 0.0),
     "qwen.qwen3-235b-a22b-2507-v1:0": (0.22, 0.88),
+    "openai.gpt-oss-120b-1:0": (0.15, 0.60),
+    "amazon.nova-lite-v1:0": (0.065, 0.26),
 }
+
+DEFAULT_CHAT_MODEL = "qwen.qwen3-235b-a22b-2507-v1:0"
 
 
 @dataclass(frozen=True)
@@ -29,6 +33,8 @@ class Settings:
     qdrant_url: str
     qdrant_api_key: str
     qdrant_collection: str
+    # Separate from the chat model: another chat model then still gets the same search results.
+    translate_model_id: str = DEFAULT_CHAT_MODEL
 
 
 def _required(key: str) -> str:
@@ -45,10 +51,11 @@ def get_settings() -> Settings:
         aws_region=_required("AWS_REGION"),
         embed_provider=os.environ.get("EMBED_PROVIDER", "bedrock"),
         embed_model_id=os.environ.get("EMBED_MODEL_ID", "amazon.titan-embed-text-v2:0"),
-        chat_model_id=os.environ.get("CHAT_MODEL_ID", "qwen.qwen3-235b-a22b-2507-v1:0"),
+        chat_model_id=os.environ.get("CHAT_MODEL_ID", DEFAULT_CHAT_MODEL),
         qdrant_url=_required("QDRANT_URL"),
         qdrant_api_key=_required("QDRANT_API_KEY"),
         qdrant_collection=os.environ.get("QDRANT_COLLECTION", "ai_act_titan_v2"),
+        translate_model_id=os.environ.get("TRANSLATE_MODEL_ID") or DEFAULT_CHAT_MODEL,
     )
 
 

@@ -154,3 +154,8 @@ def test_latency_is_reported_but_never_fails():
 
 def test_missing_metric_fails():
     assert check(recall_at_k=None)["recall_at_k"] is False
+
+
+def test_non_breaking_hyphens_and_bold_do_not_matter():
+    assert fact_found(["high-risk"], "Yes, it is high\u2011risk.")
+    assert fact_found(["six months"], "at least **six** months")

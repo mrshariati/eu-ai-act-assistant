@@ -1,40 +1,40 @@
 {
   "hybrid+translate_qwen3-235b-a22b-2507-v1-0": {
     "metrics": {
-      "answer_correctness": 0.917,
-      "citation_accuracy": 0.917,
+      "answer_correctness": 0.933,
+      "citation_accuracy": 0.933,
       "citations_grounded": 1,
       "correct_refusal_rate": 1,
-      "cost_usd_per_question": 0.001171,
-      "cost_usd_total": 0.0632,
+      "cost_usd_per_question": 0.001112,
+      "cost_usd_total": 0.0734,
       "counts": {
-        "answer_correctness": 48,
-        "citation_accuracy": 48,
-        "citations_grounded": 46,
+        "answer_correctness": 60,
+        "citation_accuracy": 60,
+        "citations_grounded": 58,
         "correct_refusal_rate": 6,
-        "false_refusal_rate": 48,
-        "note_language_ok": 54,
-        "recall_at_k": 48
+        "false_refusal_rate": 60,
+        "note_language_ok": 66,
+        "recall_at_k": 60
       },
-      "false_refusal_rate": 0.042,
-      "latency_ms_p50": 1906,
-      "latency_ms_p95": 6689,
-      "note_language_ok": 0.981,
-      "questions": 54,
-      "recall_at_k": 0.917
+      "false_refusal_rate": 0.033,
+      "latency_ms_p50": 1820,
+      "latency_ms_p95": 6244,
+      "note_language_ok": 0.985,
+      "questions": 66,
+      "recall_at_k": 0.933
     },
-    "questions_sha256": "7e07e593733336e3c0ba9c9720fd9e68a6160df05d91da06bc7e5798a0bbd647",
-    "source": "eval/results/20261210-211430_hybrid+translate_qwen3-235b-a22b-2507-v1-0.json"
+    "questions_sha256": "5a52dbfd15268d2800ae7ed28d8e257dc9867b135ed2825115aaa7e04e396afc",
+    "source": "eval/results/20261210-214704_hybrid+translate_qwen3-235b-a22b-2507-v1-0.json"
   },
   "hybrid+translate_retrieval-only": {
     "metrics": {
       "counts": {
-        "recall_at_k": 48
+        "recall_at_k": 60
       },
-      "questions": 54,
-      "recall_at_k": 0.917
+      "questions": 66,
+      "recall_at_k": 0.933
     },
-    "questions_sha256": "7e07e593733336e3c0ba9c9720fd9e68a6160df05d91da06bc7e5798a0bbd647",
-    "source": "eval/results/20261210-211422_hybrid+translate_retrieval-only.json"
+    "questions_sha256": "5a52dbfd15268d2800ae7ed28d8e257dc9867b135ed2825115aaa7e04e396afc",
+    "source": "eval/results/20261210-214656_hybrid+translate_retrieval-only.json"
   }
 }

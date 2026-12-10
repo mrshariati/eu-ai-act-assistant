@@ -65,7 +65,8 @@ class Answer:
 
 
 def _squash(text: str) -> str:
-    return " ".join(text.lower().split())
+    # Some models (gpt-oss) write a non-breaking hyphen (U+2011) instead of "-".
+    return " ".join(text.lower().replace("\u2011", "-").split())
 
 
 def is_refusal(text: str) -> bool:
