@@ -116,7 +116,7 @@ def test_rerank_reorders_sources_and_is_logged_separately(caplog):
                                     converse_reply("Subliminal techniques (Article 5).\n\nNote: This is not legal advice.")]
     qdrant = fake_qdrant([ANNEX_III_4, ART_5])
     with caplog.at_level(logging.INFO, logger="eu_ai_act_assistant.requests"):
-        answer = answer_question("Bewerber?", k=1, use_rerank=True, qdrant=qdrant, bedrock=bedrock)
+        answer = answer_question("Bewerber?", k=1, use_rerank=True, use_translate=False, qdrant=qdrant, bedrock=bedrock)
 
     assert [h.chunk_id for h in answer.sources] == ["en-art-5"]
     assert qdrant.query_points.call_args.kwargs["limit"] == 20 + 10  # reranker candidates + TIE_MARGIN
@@ -135,7 +135,7 @@ def test_translate_feeds_bm25_and_is_logged(caplog):
                                     converse_reply("Ab 2027.\n\nHinweis: Dies ist keine Rechtsberatung.")]
     qdrant = fake_qdrant([ANNEX_III_4])
     with caplog.at_level(logging.INFO, logger="eu_ai_act_assistant.requests"):
-        answer_question("Ab wann gelten die Pflichten?", use_translate=True, qdrant=qdrant, bedrock=bedrock)
+        answer_question("Ab wann gelten die Pflichten?", qdrant=qdrant, bedrock=bedrock)  # on by default
 
     # dense + BM25 (de, original) + BM25 (en, translation)
     assert len(qdrant.query_points.call_args.kwargs["prefetch"]) == 3
@@ -170,3 +170,18 @@ def test_refusal_is_returned_and_logged(caplog):
 def test_normal_answer_is_not_a_refusal():
     bedrock = fake_bedrock([{"text": "Subliminal techniques (Article 5(1)(a)).\n\nNote: This is not legal advice."}])
     assert not answer_question("What is prohibited?", qdrant=fake_qdrant([ART_5]), bedrock=bedrock).refused
+
+
+def test_no_translation_call_when_it_would_not_be_used():
+    for question, options in (("What is prohibited?", {"language": "en"}),  # only English chunks are searched
+                              ("What is prohibited?", {"mode": "dense"}),
+                              ("What is prohibited?", {"use_translate": False})):
+        bedrock = fake_bedrock([{"text": "Answer (Article 5).\n\nNote: This is not legal advice."}])
+        answer = answer_question(question, qdrant=fake_qdrant([ART_5]), bedrock=bedrock, **options)
+        assert bedrock.converse.call_count == 1 and answer.log["translate"] is None, options
+
+
+def test_cross_language_search_is_translated():
+    bedrock = fake_bedrock([{"text": "x"}])
+    answer = answer_question("Welche Praktiken sind verboten?", language="en", qdrant=fake_qdrant([ART_5]), bedrock=bedrock)
+    assert bedrock.converse.call_count == 2 and answer.log["translate"] is not None

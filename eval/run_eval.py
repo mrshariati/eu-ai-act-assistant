@@ -3,7 +3,7 @@
 Full run (retrieval + answers):     uv run python eval/run_eval.py
 Retrieval only (no chat calls):     uv run python eval/run_eval.py --retrieval-only
 Never call Bedrock (CI tier 1):     uv run python eval/run_eval.py --retrieval-only --offline
-Other configurations:               --mode dense, --rerank, --translate, --model <chat model id>
+Other configurations:               --mode dense, --rerank, --no-translate, --model <chat model id>
 Regression check (CI):              add --check-baseline   (exit code 1 if a metric got worse)
 Accept the current numbers:         add --update-baseline  (then commit eval/baseline.json)
 
@@ -37,13 +37,15 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--offline", action="store_true", help="use only the caches; fail instead of calling Bedrock")
     parser.add_argument("--mode", choices=["hybrid", "dense"], default="hybrid")
     parser.add_argument("--rerank", action="store_true")
-    parser.add_argument("--translate", action="store_true")
+    parser.add_argument("--translate", action=argparse.BooleanOptionalAction, default=True)
     parser.add_argument("--model", help="chat model ID (default: CHAT_MODEL_ID from .env)")
     parser.add_argument("-k", type=int, default=5, help="chunks per question (default 5)")
     parser.add_argument("--ids", help="only these question IDs, comma-separated (e.g. en-01,de-01)")
     parser.add_argument("--check-baseline", action="store_true", help="fail if a metric is worse than eval/baseline.json")
     parser.add_argument("--update-baseline", action="store_true", help="store this run's metrics as the new baseline")
-    return parser.parse_args()
+    args = parser.parse_args()
+    args.translate = args.translate and args.mode == "hybrid"  # dense search never uses translations
+    return args
 
 
 def config_name(args: argparse.Namespace, model_id: str) -> str:

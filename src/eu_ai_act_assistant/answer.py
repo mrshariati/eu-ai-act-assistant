@@ -1,10 +1,11 @@
 """Answer a question about the AI Act: retrieve chunks, ask the chat model, log the request.
 
 CLI:  uv run python -m eu_ai_act_assistant.answer "Was ist nach Artikel 5 verboten?"
-      add --rerank (chat model reorders 20 candidates) and/or --translate (BM25 in both languages)
+      options: --no-translate (keyword search only with the original question),
+               --rerank (chat model reorders 20 candidates)
 
-Steps: [translate] -> search -> [rerank] -> answer. The optional steps are off by default
-until the evaluation (Day 3) shows they help; the log line has latency and cost per step.
+Steps: [translate] -> search -> [rerank] -> answer. Translation is on by default and
+reranking is off, because of the evaluation (Day 3); the log line has latency and cost per step.
 """
 
 import argparse
@@ -21,7 +22,7 @@ from eu_ai_act_assistant.jsonl_cache import JsonlCache
 from eu_ai_act_assistant.llm import chat
 from eu_ai_act_assistant.rerank import RERANK_CANDIDATES, rerank
 from eu_ai_act_assistant.retrieval import Hit, search
-from eu_ai_act_assistant.translate import translate_question
+from eu_ai_act_assistant.translate import detect_language, translate_question
 
 logger = logging.getLogger("eu_ai_act_assistant.requests")
 
@@ -121,7 +122,7 @@ def retrieve(
     language: str | None = None,
     mode: Literal["hybrid", "dense"] = "hybrid",
     use_rerank: bool = False,
-    use_translate: bool = False,
+    use_translate: bool = True,
     qdrant=None,
     bedrock=None,
     embed_cache: JsonlCache | None = None,
@@ -131,7 +132,9 @@ def retrieve(
     steps: dict[str, dict | None] = {"translate": None, "rerank": None}
 
     translations = None
-    if use_translate and mode == "hybrid":  # only the BM25 search uses translations
+    # Only the BM25 search uses translations. If the search is limited to the language of the
+    # question, a translation would never be used, so we don't pay for it.
+    if use_translate and mode == "hybrid" and (language is None or language != detect_language(question)):
         translation = translate_question(question, client=bedrock, cache=chat_cache)
         translations = translation.translations
         steps["translate"] = step_log(translation.latency_ms, translation.model_id,
@@ -157,7 +160,7 @@ def answer_question(
     language: str | None = None,
     mode: Literal["hybrid", "dense"] = "hybrid",
     use_rerank: bool = False,
-    use_translate: bool = False,
+    use_translate: bool = True,
     qdrant=None,
     bedrock=None,
     embed_cache: JsonlCache | None = None,
@@ -215,7 +218,8 @@ def main() -> None:
     parser.add_argument("--lang", choices=["en", "de"], help="search only chunks in this language")
     parser.add_argument("--mode", choices=["hybrid", "dense"], default="hybrid", help="search mode (default hybrid)")
     parser.add_argument("--rerank", action="store_true", help="let the chat model rerank 20 candidates")
-    parser.add_argument("--translate", action="store_true", help="translate the question for BM25 (cross-language)")
+    parser.add_argument("--translate", action=argparse.BooleanOptionalAction, default=True,
+                        help="translate the question, so BM25 also finds chunks in the other language (default on)")
     args = parser.parse_args()
 
     # The JSON log line goes to stderr, the answer to stdout.
