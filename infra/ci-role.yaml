@@ -14,10 +14,12 @@ AWSTemplateFormatVersion: "2010-09-09"
 Description: GitHub Actions OIDC role for the EU AI Act Assistant evaluation (Bedrock invoke only, eu-north-1)
 
 Parameters:
-  GitHubRepo:
+  # GitHub puts the permanent IDs of the owner and the repository into the token. They are public
+  # (api.github.com/repos/<owner>/<name>) and protect against somebody reusing a deleted name.
+  GitHubRepoSubject:
     Type: String
-    Default: mrshariati/eu-ai-act-assistant
-    Description: owner/name of the only repository that may use the role
+    Default: mrshariati@60929157/eu-ai-act-assistant@1482179079
+    Description: The only repository that may use the role, as owner@owner-id/name@repository-id
   CreateOidcProvider:
     Type: String
     AllowedValues: ["true", "false"]
@@ -63,10 +65,9 @@ Resources:
             Condition:
               StringEquals:
                 token.actions.githubusercontent.com:aud: sts.amazonaws.com
-              StringLike:
                 token.actions.githubusercontent.com:sub:
-                  - !Sub repo:${GitHubRepo}:pull_request
-                  - !Sub repo:${GitHubRepo}:ref:refs/heads/main
+                  - !Sub repo:${GitHubRepoSubject}:pull_request
+                  - !Sub repo:${GitHubRepoSubject}:ref:refs/heads/main
       # Permission policy: WHAT the role may do. Only invoke the listed models in this Region.
       # (The Converse API is authorised through bedrock:InvokeModel.)
       Policies:
