@@ -34,7 +34,7 @@ class Section:
     chapter: str  # "CHAPTER II: PROHIBITED AI PRACTICES"; empty for annexes
     anchor: str  # the HTML id, e.g. "art_5", used for the source URL
     text: str  # the full body text
-    # Annexes only: (part number, text) per top-level section or point.
+    # (part number, text) per top-level section or point, e.g. one per definition in Article 3.
     # chunk.py decides whether to use these parts or the whole text.
     parts: list[tuple[str, str]] = field(default_factory=list)
 
@@ -168,6 +168,7 @@ def parse_article(div: Tag) -> Section:
         chapter=_chapter_of(div),
         anchor=div["id"],
         text=element_text(div),
+        parts=split_parts(div),
     )
 
 
@@ -183,13 +184,13 @@ def _annex_title(div: Tag) -> str:
 
 def _part_number(label: str, fallback: int) -> str:
     """ "Section A. List ..." -> "A", "Abschnitt B — ..." -> "B", "1. Introduction" -> "1",
-    "3. " -> "3", "(a) " -> "a". Falls back to a running count."""
-    match = re.match(r"^(?:Section|Abschnitt)?\s*\(?([A-Z]|\d+)\b", label)
+    "3. " -> "3", "(14a) " -> "14a" (inserted by an amendment). Falls back to a running count."""
+    match = re.match(r"^(?:Section|Abschnitt)?\s*\(?([A-Z]|\d+[a-z]?)\b", label)
     return match.group(1) if match else str(fallback)
 
 
-def annex_parts(div: Tag) -> list[tuple[str, str]]:
-    """Split an annex at its top-level section headings ("title-gr-seq-level-1").
+def split_parts(div: Tag) -> list[tuple[str, str]]:
+    """Split an annex or article at its top-level section headings ("title-gr-seq-level-1").
     If it has none, split at its top-level numbered points instead.
     Text before the first split point (the introduction) goes into the first part."""
     children = [c for c in div.find_all(recursive=False) if isinstance(c, Tag)]
@@ -237,7 +238,7 @@ def parse_annex(div: Tag) -> Section:
         chapter="",
         anchor=div["id"],
         text=element_text(div),
-        parts=annex_parts(div),
+        parts=split_parts(div),
     )
 
 

@@ -47,7 +47,7 @@ uv run python check_setup.py
 Build the index once (the raw EUR-Lex HTML files are in `data/raw/`):
 
 ```bash
-uv run python -m ingest.chunk    # parse EN + DE, write data/processed/chunks.jsonl (318 chunks)
+uv run python -m ingest.chunk    # parse EN + DE, write data/processed/chunks.jsonl (456 chunks)
 uv run python -m ingest.index    # embed (Titan + BM25) and upload to Qdrant, about $0.004
 ```
 
@@ -63,13 +63,13 @@ uv run python -m eu_ai_act_assistant.answer "Ab wann gelten die Pflichten für H
 | `--lang en\|de` | search only chunks in one language (default: both) |
 | `--mode hybrid\|dense` | hybrid = dense + BM25 fused with RRF (default); dense = vector search only |
 | `--rerank` | the chat model reranks 20 candidates (about +$0.001 and +0.7 s per question) |
-| `--translate` | translates the question, so the keyword search also covers the other language |
+| `--no-translate` | switches off translating the question; by default the keyword search also covers the other language |
 
 Every request writes one JSON log line to stderr: latency per step, tokens, estimated cost and model IDs (never the question or answer text).
 
 ## How retrieval works
 
-1. **Chunks:** one per article or annex; long annexes are split by section or point (`en-art-5`, `de-annex-iii-4`).
+1. **Chunks:** one per article or annex; long annexes are split by section or point, Article 3 by definition (`en-art-5`, `de-annex-iii-4`, `en-art-3-4`).
 2. **Two vectors per chunk** in Qdrant: a dense Titan V2 embedding (meaning, works across languages) and a sparse BM25 vector (exact words such as "Article 113"; English and German stemmers; IDF computed by Qdrant).
 3. **Hybrid search:** one dense search plus one BM25 search per language, merged with Reciprocal Rank Fusion in a single Qdrant query.
 4. **Optional reranking** with the chat model, because no Bedrock rerank model is available on demand in `eu-north-1`.

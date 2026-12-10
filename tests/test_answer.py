@@ -48,6 +48,7 @@ def test_chat_takes_first_text_block_after_reasoning():
 def test_citation_labels():
     assert citation_label(ART_5) == "Article 5"
     assert citation_label(ANNEX_III_4) == "Annex III, point 4"
+    assert citation_label({"doc_type": "article", "number": "3", "part": "4"}) == "Article 3, point (4)"
     assert citation_label({"doc_type": "annex", "number": "I", "part": "A"}) == "Annex I, section A"
     assert citation_label({"doc_type": "annex", "number": "II", "part": None}) == "Annex II"
 

@@ -219,3 +219,10 @@ def test_real_files_have_no_footnote_references_left(real_chunks):
         for c in chunks:
             assert "( ^" not in c.text and "()" not in c.text, c.id
             assert "^" not in c.text or c.id.endswith("-art-51"), c.id  # the only real exponent
+
+
+def test_article_3_has_one_chunk_per_definition(real_chunks):
+    for lang, word in (("en", "‘deployer’"), ("de", "„Betreiber“")):
+        parts = {c.part: c for c in real_chunks[lang] if c.doc_type == "article" and c.number == "3"}
+        assert len(parts) == 70 and {"1", "14a", "14b", "68"} <= set(parts)  # 14a, 14b: inserted by the amendment
+        assert parts["4"].id == f"{lang}-art-3-4" and word in parts["4"].text

@@ -1,6 +1,6 @@
 {
   "config": "hybrid+translate_retrieval-only",
-  "date": "2026-12-10T21:04:30+00:00",
+  "date": "2026-12-10T21:14:22+00:00",
   "chat_model_id": null,
   "embed_model_id": "amazon.titan-embed-text-v2:0",
   "options": {
@@ -11,7 +11,7 @@
   },
   "metrics": {
     "questions": 54,
-    "recall_at_k": 0.938,
+    "recall_at_k": 0.917,
     "counts": {
       "recall_at_k": 48
     }
@@ -46,7 +46,7 @@
         "art-81",
         "art-81",
         "art-1",
-        "annex-iii-8"
+        "art-1"
       ],
       "hit": true
     },
@@ -57,9 +57,9 @@
       "retrieved": [
         "art-100",
         "art-101",
-        "art-99",
         "art-5",
-        "annex-xii"
+        "art-100",
+        "art-99"
       ],
       "hit": true
     },
@@ -81,11 +81,11 @@
       "type": "in_scope",
       "language": "en",
       "retrieved": [
-        "art-5",
-        "annex-iii-1",
+        "art-3-39",
+        "art-3-39",
         "annex-iii-3",
-        "art-4a",
-        "art-50"
+        "annex-iii-1",
+        "art-5"
       ],
       "hit": true
     },
@@ -109,9 +109,9 @@
       "retrieved": [
         "art-73",
         "art-73",
+        "art-3-49",
         "art-80",
-        "art-55",
-        "art-20"
+        "art-55"
       ],
       "hit": true
     },
@@ -121,9 +121,9 @@
       "language": "en",
       "retrieved": [
         "art-73",
+        "art-3-49",
+        "art-3-49",
         "art-73",
-        "art-76",
-        "art-55",
         "art-87"
       ],
       "hit": true
@@ -135,8 +135,8 @@
       "retrieved": [
         "art-57",
         "art-58",
-        "art-66",
-        "art-59",
+        "art-3-55",
+        "art-3-55",
         "art-62"
       ],
       "hit": true
@@ -147,10 +147,10 @@
       "language": "en",
       "retrieved": [
         "art-60",
-        "art-60a",
         "art-60",
+        "art-60a",
         "annex-ix",
-        "art-9"
+        "art-3-57"
       ],
       "hit": true
     },
@@ -162,8 +162,8 @@
         "art-51",
         "annex-xiii",
         "art-7",
-        "annex-xi",
-        "annex-xiii"
+        "art-3-64",
+        "art-3-63"
       ],
       "hit": true
     },
@@ -173,10 +173,10 @@
       "language": "en",
       "retrieved": [
         "art-2",
-        "art-75",
         "art-2",
-        "art-111",
-        "art-6"
+        "art-75",
+        "art-7",
+        "annex-iii-8"
       ],
       "hit": true
     },
@@ -185,13 +185,13 @@
       "type": "in_scope",
       "language": "en",
       "retrieved": [
-        "art-26",
         "art-111",
+        "art-3-4",
+        "art-86",
         "art-26",
-        "art-62",
-        "art-13"
+        "art-26"
       ],
-      "hit": false
+      "hit": true
     },
     {
       "id": "en-14",
@@ -199,9 +199,9 @@
       "language": "en",
       "retrieved": [
         "art-50",
+        "art-3-12",
         "art-50",
-        "art-75a",
-        "art-26",
+        "art-3-15",
         "art-13"
       ],
       "hit": true
@@ -211,11 +211,11 @@
       "type": "in_scope",
       "language": "en",
       "retrieved": [
+        "art-3-60",
+        "art-3-60",
         "art-50",
         "art-50",
-        "art-48",
-        "art-31",
-        "annex-iv-2"
+        "art-31"
       ],
       "hit": true
     },
@@ -238,10 +238,10 @@
       "language": "en",
       "retrieved": [
         "art-6",
-        "art-7",
         "art-6",
-        "art-72",
-        "annex-iii-2"
+        "art-7",
+        "art-49",
+        "annex-iii-1"
       ],
       "hit": true
     },
@@ -251,10 +251,10 @@
       "language": "en",
       "retrieved": [
         "art-4",
+        "art-3-56",
         "art-4",
         "art-50",
-        "art-25",
-        "art-95"
+        "art-76"
       ],
       "hit": true
     },
@@ -278,8 +278,8 @@
       "retrieved": [
         "art-111",
         "art-111",
-        "art-2",
         "art-75",
+        "art-2",
         "art-72"
       ],
       "hit": true
@@ -302,13 +302,13 @@
       "type": "in_scope",
       "language": "en",
       "retrieved": [
-        "art-5",
+        "art-3-41",
+        "art-3-42",
+        "art-3-43",
         "art-26",
-        "art-26",
-        "annex-iii-1",
-        "art-14"
+        "art-5"
       ],
-      "hit": true
+      "hit": false
     },
     {
       "id": "de-01",
@@ -317,8 +317,8 @@
       "retrieved": [
         "annex-iii-5",
         "art-113",
-        "art-43",
         "art-6",
+        "art-43",
         "annex-iii-1"
       ],
       "hit": true
@@ -331,8 +331,8 @@
         "art-6",
         "art-113",
         "art-2",
-        "art-8",
-        "art-16"
+        "art-16",
+        "art-8"
       ],
       "hit": true
     },
@@ -356,22 +356,22 @@
       "retrieved": [
         "art-5",
         "art-81",
-        "art-5",
-        "art-99",
-        "art-1"
+        "art-81",
+        "art-1",
+        "art-6"
       ],
-      "hit": true
+      "hit": false
     },
     {
       "id": "de-05",
       "type": "in_scope",
       "language": "de",
       "retrieved": [
-        "art-5",
+        "art-3-39",
         "annex-iii-1",
+        "art-3-39",
         "annex-iii-1",
-        "annex-xiv",
-        "art-92"
+        "art-5"
       ],
       "hit": true
     },
@@ -395,9 +395,9 @@
       "retrieved": [
         "art-73",
         "art-73",
+        "art-3-49",
         "art-80",
-        "art-55",
-        "art-36"
+        "art-3-54"
       ],
       "hit": true
     },
@@ -407,10 +407,10 @@
       "language": "de",
       "retrieved": [
         "art-73",
+        "art-3-49",
         "art-73",
-        "annex-iii-8",
-        "art-76",
-        "art-55"
+        "art-3-49",
+        "annex-iii-8"
       ],
       "hit": true
     },
@@ -422,8 +422,8 @@
         "art-57",
         "art-58",
         "art-58",
-        "art-60a",
-        "art-59"
+        "art-3-55",
+        "art-60a"
       ],
       "hit": true
     },
@@ -435,8 +435,8 @@
         "art-60",
         "art-60a",
         "art-60",
-        "art-9",
-        "annex-ix"
+        "annex-ix",
+        "art-6"
       ],
       "hit": true
     },
@@ -445,11 +445,11 @@
       "type": "in_scope",
       "language": "de",
       "retrieved": [
+        "art-3-60",
         "art-50",
-        "art-30",
         "annex-iv-2",
         "art-50",
-        "art-31"
+        "art-10"
       ],
       "hit": true
     },
@@ -460,9 +460,9 @@
       "retrieved": [
         "art-50",
         "art-50",
-        "art-69",
-        "art-75",
-        "art-14"
+        "art-3-55",
+        "art-3-38",
+        "art-75"
       ],
       "hit": true
     },
@@ -484,11 +484,11 @@
       "type": "in_scope",
       "language": "de",
       "retrieved": [
-        "art-25",
         "art-20",
-        "art-3",
-        "art-3",
-        "art-26"
+        "art-26",
+        "art-3-4",
+        "art-58",
+        "art-25"
       ],
       "hit": true
     },
@@ -523,11 +523,11 @@
       "type": "in_scope",
       "language": "de",
       "retrieved": [
+        "art-3-56",
+        "art-4",
         "art-4",
         "art-50",
-        "art-4",
-        "art-26",
-        "art-53"
+        "art-3-56"
       ],
       "hit": true
     },
@@ -566,7 +566,7 @@
         "art-86",
         "art-26",
         "annex-iii-4",
-        "art-5"
+        "art-14"
       ],
       "hit": true
     },
@@ -616,9 +616,9 @@
       "retrieved": [
         "art-5",
         "art-99",
-        "annex-xii",
+        "art-100",
         "art-101",
-        "art-100"
+        "annex-xii"
       ],
       "hit": true
     },
@@ -628,7 +628,7 @@
       "language": "en",
       "retrieved": [
         "art-111",
-        "art-66",
+        "art-3-55",
         "art-58",
         "art-57",
         "art-54"
@@ -644,7 +644,7 @@
         "art-60a",
         "art-6",
         "annex-iii-6",
-        "art-4a"
+        "art-14"
       ],
       "hit": true
     },
@@ -682,8 +682,8 @@
         "art-1",
         "art-31",
         "art-74",
-        "art-50",
-        "art-99"
+        "art-3-14a",
+        "art-61"
       ],
       "hit": null
     },
@@ -696,7 +696,7 @@
         "art-101",
         "annex-xiii",
         "annex-xi",
-        "art-62"
+        "art-3-63"
       ],
       "hit": null
     },
@@ -708,8 +708,8 @@
         "art-75",
         "art-75b",
         "art-58",
-        "art-48",
-        "art-16"
+        "art-111",
+        "annex-iii-2"
       ],
       "hit": null
     },
@@ -719,10 +719,10 @@
       "language": "en",
       "retrieved": [
         "annex-iv-2",
+        "art-3-1",
         "art-96",
-        "art-96",
-        "art-60",
-        "annex-iv-3"
+        "art-3-18",
+        "art-60"
       ],
       "hit": null
     }

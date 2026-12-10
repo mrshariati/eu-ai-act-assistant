@@ -75,9 +75,10 @@ def is_refusal(text: str) -> bool:
 
 
 def citation_label(payload: dict) -> str:
-    """How an excerpt is named in the prompt, e.g. "Article 5" or "Annex III, point 1"."""
+    """How an excerpt is named in the prompt, e.g. "Article 5", "Article 3, point (4)" or "Annex III, point 1"."""
     if payload["doc_type"] == "article":
-        return f"Article {payload['number']}"
+        label = f"Article {payload['number']}"
+        return f"{label}, point ({payload['part']})" if payload.get("part") else label
     label = f"Annex {payload['number']}"
     if payload.get("part"):
         label += f", section {payload['part']}" if payload["part"].isalpha() else f", point {payload['part']}"
