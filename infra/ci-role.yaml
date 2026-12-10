@@ -46,6 +46,7 @@ Resources:
 
   CiRole:
     Type: AWS::IAM::Role
+    DependsOn: GitHubOidcProvider  # create the provider first (ignored if it is not created here)
     Properties:
       RoleName: eu-ai-act-ci
       Description: Used by GitHub Actions of the EU AI Act Assistant to run the evaluation
@@ -75,13 +76,16 @@ Resources:
             Statement:
               - Effect: Allow
                 Action: bedrock:InvokeModel
-                # One ARN per model ID: join the IDs with the ARN prefix in between, then split.
+                # One ARN per model ID. Example with two IDs "a,b":
+                # Join gives "<prefix>a,<prefix>b", Split turns that into a list of two ARNs.
+                # The Region is written out because the separator of Join must be a plain string.
                 Resource: !Split
                   - ","
-                  - !Sub
-                    - arn:aws:bedrock:${AWS::Region}::foundation-model/${Models}
-                    - Models: !Join
-                        - !Sub ",arn:aws:bedrock:${AWS::Region}::foundation-model/"
+                  - !Join
+                    - ""
+                    - - "arn:aws:bedrock:eu-north-1::foundation-model/"
+                      - !Join
+                        - ",arn:aws:bedrock:eu-north-1::foundation-model/"
                         - !Ref ModelIds
 
 Outputs:
