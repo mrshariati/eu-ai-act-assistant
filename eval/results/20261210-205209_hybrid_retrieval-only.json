@@ -1,6 +1,6 @@
 {
   "config": "hybrid_retrieval-only",
-  "date": "2026-12-08T19:29:43+00:00",
+  "date": "2026-12-10T20:52:09+00:00",
   "chat_model_id": null,
   "embed_model_id": "amazon.titan-embed-text-v2:0",
   "options": {
@@ -11,7 +11,7 @@
   },
   "metrics": {
     "questions": 54,
-    "recall_at_k": 0.896,
+    "recall_at_k": 0.875,
     "counts": {
       "recall_at_k": 48
     }
@@ -607,7 +607,7 @@
         "annex-vii-3",
         "art-19"
       ],
-      "hit": true
+      "hit": false
     },
     {
       "id": "x-04",

@@ -149,6 +149,8 @@ def test_is_refusal_recognises_both_sentences_tolerantly():
     assert is_refusal(REFUSAL["en"] + "\n\nNote: This is not legal advice.")
     assert is_refusal("  der ABGERUFENE Text der KI-Verordnung\ndeckt diese Frage nicht ab")
     assert not is_refusal("Subliminal techniques are prohibited (Article 5(1)(a)).")
+    # A real answer that ends with the sentence is an answer, not a refusal.
+    assert not is_refusal("Subliminal techniques are prohibited (Article 5(1)(a)).\n\n" + REFUSAL["en"])
 
 
 def test_prompt_contains_the_refusal_sentences():

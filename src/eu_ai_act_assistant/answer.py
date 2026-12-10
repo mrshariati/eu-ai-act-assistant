@@ -68,9 +68,9 @@ def _squash(text: str) -> str:
 
 
 def is_refusal(text: str) -> bool:
-    """True if the answer contains one of the fixed refusal sentences (case and spacing ignored)."""
-    squashed = _squash(text)
-    return any(_squash(sentence).rstrip(".") in squashed for sentence in REFUSAL.values())
+    """True if the answer starts with one of the fixed refusal sentences (case and spacing ignored).
+    Only the start counts: the model sometimes gives a real answer and adds the sentence at the end."""
+    return _squash(text).startswith(tuple(_squash(s).rstrip(".") for s in REFUSAL.values()))
 
 
 def citation_label(payload: dict) -> str:
