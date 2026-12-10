@@ -1,7 +1,8 @@
-"""Turn text into vectors: dense (Titan Text Embeddings V2 on Bedrock) and sparse (BM25).
+"""Turn text into vectors: dense (Titan V2 on Bedrock, or e5-small locally) and sparse (BM25).
 
-`kind` says whether a text is a chunk ("passage") or a question ("query"). Titan ignores it,
-but the e5 ONNX model (Day 3) needs the prefixes "passage: " and "query: ", so callers pass it now.
+EMBED_PROVIDER chooses the dense model. `kind` says whether a text is a chunk ("passage") or a
+question ("query"): Titan ignores it, e5 was trained with the prefixes "passage: " and "query: ".
+e5 reads only the first 512 tokens of a text; the rest of a long article is ignored.
 
 BM25 runs locally with fastembed. It needs the language, because English and German have
 different stemmers ("Pflichten" -> "pflicht") and stopword lists.
@@ -12,13 +13,14 @@ from dataclasses import dataclass
 from functools import lru_cache
 from typing import Literal
 
-from fastembed import SparseTextEmbedding
+from fastembed import SparseTextEmbedding, TextEmbedding
+from fastembed.common.model_description import ModelSource, PoolingType
 from fastembed.common.utils import remove_non_alphanumeric
 
-from eu_ai_act_assistant.config import get_bedrock_client, get_settings
+from eu_ai_act_assistant.config import E5_MODEL, get_bedrock_client, get_settings
 from eu_ai_act_assistant.jsonl_cache import JsonlCache, make_key
 
-DIMENSIONS = 1024
+DIMENSIONS = {"bedrock": 1024, "onnx": 384}  # vector length per EMBED_PROVIDER
 BM25_LANGUAGES = {"en": "english", "de": "german"}  # our language code -> fastembed stemmer
 DEFAULT_AVG_LEN = 256.0  # fastembed's default; ingest.index passes the real average of our chunks
 
@@ -29,30 +31,46 @@ class Embedding:
     tokens: int  # input tokens, for cost tracking
 
 
+def dimensions() -> int:
+    """Vector length of the configured dense model."""
+    return DIMENSIONS[get_settings().embed_provider]
+
+
+@lru_cache
+def e5_model() -> TextEmbedding:
+    """The local e5 model, loaded once. The first call downloads about 470 MB from Hugging Face.
+    fastembed does not know the small e5 model, so we describe it: the sentence vector is the
+    average of the word vectors (mean pooling), scaled to length 1."""
+    TextEmbedding.add_custom_model(E5_MODEL, pooling=PoolingType.MEAN, normalization=True,
+                                   sources=ModelSource(hf=E5_MODEL), dim=DIMENSIONS["onnx"], model_file="onnx/model.onnx")
+    return TextEmbedding(E5_MODEL)
+
+
 def cache_key(model_id: str, kind: str, text: str) -> str:
     """Hash of everything that changes the vector, so a cached vector is never reused
     for another model, dimension, kind or text."""
-    return make_key(model_id, str(DIMENSIONS), kind, text)
+    return make_key(model_id, str(dimensions()), kind, text)
 
 
 def embed(text: str, kind: Literal["passage", "query"], client=None, cache: JsonlCache | None = None) -> Embedding:
     """Dense vector of a text. With a cache (used by the evaluation), a text that was
-    embedded before is read from the cache file instead of calling Bedrock."""
+    embedded before is read from the cache file instead of calling the model."""
     settings = get_settings()
-    if settings.embed_provider != "bedrock":
-        raise NotImplementedError(f"EMBED_PROVIDER={settings.embed_provider} is not supported yet")
-
     key = cache_key(settings.embed_model_id, kind, text)
     if cache is not None and (record := cache.get(key, text)) is not None:
         return Embedding(vector=record["vector"], tokens=record["tokens"])
 
-    client = client or get_bedrock_client()
-    response = client.invoke_model(
-        modelId=settings.embed_model_id,
-        body=json.dumps({"inputText": text, "dimensions": DIMENSIONS, "normalize": True}),
-    )
-    body = json.loads(response["body"].read())
-    embedding = Embedding(vector=body["embedding"], tokens=body["inputTextTokenCount"])
+    if settings.embed_provider == "onnx":
+        vector = next(iter(e5_model().embed([f"{kind}: {text}"])))
+        embedding = Embedding(vector=vector.tolist(), tokens=0)  # local: no tokens to pay for
+    else:
+        client = client or get_bedrock_client()
+        response = client.invoke_model(
+            modelId=settings.embed_model_id,
+            body=json.dumps({"inputText": text, "dimensions": dimensions(), "normalize": True}),
+        )
+        body = json.loads(response["body"].read())
+        embedding = Embedding(vector=body["embedding"], tokens=body["inputTextTokenCount"])
     if cache is not None:
         cache.put(key, {"model_id": settings.embed_model_id, "kind": kind, "text": text,
                         "vector": embedding.vector, "tokens": embedding.tokens})

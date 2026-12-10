@@ -4,6 +4,7 @@ Full run (retrieval + answers):     uv run python eval/run_eval.py
 Retrieval only (no chat calls):     uv run python eval/run_eval.py --retrieval-only
 Never call Bedrock (CI tier 1):     uv run python eval/run_eval.py --retrieval-only --offline
 Other configurations:               --mode dense, --rerank, --no-translate, --model <chat model id>
+Local embeddings instead of Titan:  --embed onnx   (first: EMBED_PROVIDER=onnx uv run python -m ingest.index)
 Regression check (CI):              add --check-baseline   (exit code 1 if a metric got worse)
 Accept the current numbers:         add --update-baseline  (then commit eval/baseline.json)
 
@@ -39,6 +40,7 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--rerank", action="store_true")
     parser.add_argument("--translate", action=argparse.BooleanOptionalAction, default=True)
     parser.add_argument("--model", help="chat model ID (default: CHAT_MODEL_ID from .env)")
+    parser.add_argument("--embed", choices=["bedrock", "onnx"], help="embedding provider (default: EMBED_PROVIDER)")
     parser.add_argument("-k", type=int, default=5, help="chunks per question (default 5)")
     parser.add_argument("--ids", help="only these question IDs, comma-separated (e.g. en-01,de-01)")
     parser.add_argument("--check-baseline", action="store_true", help="fail if a metric is worse than eval/baseline.json")
@@ -48,9 +50,10 @@ def parse_args() -> argparse.Namespace:
     return args
 
 
-def config_name(args: argparse.Namespace, model_id: str) -> str:
+def config_name(args: argparse.Namespace, model_id: str, embed_provider: str = "bedrock") -> str:
     """Short name of the configuration, e.g. "hybrid+rerank_qwen3-235b-a22b-2507-v1-0"."""
     name = args.mode + ("+rerank" if args.rerank else "") + ("+translate" if args.translate else "")
+    name += "+e5" if embed_provider == "onnx" else ""
     if args.retrieval_only:
         return name + "_retrieval-only"
     model = model_id.split(".", 1)[-1].replace(":", "-")
@@ -100,10 +103,12 @@ def print_report(metrics: dict, rows: list[dict], name: str) -> None:
 
 def main() -> None:
     args = parse_args()
+    # load_dotenv() does not override variables that are already set, so these win over .env.
     if args.model:
-        # load_dotenv() does not override variables that are already set, so this wins over .env.
         os.environ["CHAT_MODEL_ID"] = args.model
-        config.get_settings.cache_clear()
+    if args.embed:
+        os.environ["EMBED_PROVIDER"] = args.embed
+    config.get_settings.cache_clear()
     settings = config.get_settings()
     logging.basicConfig(level=logging.WARNING, stream=sys.stderr)  # hides per-request logs and httpx
 
@@ -113,7 +118,7 @@ def main() -> None:
         questions = [q for q in questions if q["id"] in wanted]
     embed_cache = JsonlCache(EMBEDDINGS_PATH, allow_new=not args.offline)
     chat_cache = JsonlCache(CHAT_PATH, allow_new=not args.offline)
-    name = config_name(args, settings.chat_model_id)
+    name = config_name(args, settings.chat_model_id, settings.embed_provider)
 
     start = time.perf_counter()
     rows = []

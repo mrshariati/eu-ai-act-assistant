@@ -1,0 +1,886 @@
+{
+  "config": "dense+e5_retrieval-only",
+  "date": "2026-12-10T21:52:05+00:00",
+  "chat_model_id": null,
+  "embed_model_id": "intfloat/multilingual-e5-small",
+  "options": {
+    "mode": "dense",
+    "rerank": false,
+    "translate": false,
+    "k": 5
+  },
+  "metrics": {
+    "questions": 66,
+    "recall_at_k": 0.733,
+    "counts": {
+      "recall_at_k": 60
+    }
+  },
+  "cache": {
+    "embed_hits": 6,
+    "embed_misses": 60,
+    "chat_hits": 0,
+    "chat_misses": 0
+  },
+  "run_seconds": 6,
+  "rows": [
+    {
+      "id": "en-01",
+      "type": "in_scope",
+      "language": "en",
+      "retrieved": [
+        "art-26",
+        "art-27",
+        "art-25",
+        "art-16",
+        "art-24"
+      ],
+      "hit": false
+    },
+    {
+      "id": "en-02",
+      "type": "in_scope",
+      "language": "en",
+      "retrieved": [
+        "art-5",
+        "art-1",
+        "art-88",
+        "art-50",
+        "annex-iii-1"
+      ],
+      "hit": true
+    },
+    {
+      "id": "en-03",
+      "type": "in_scope",
+      "language": "en",
+      "retrieved": [
+        "art-5",
+        "art-101",
+        "art-80",
+        "art-50",
+        "art-1"
+      ],
+      "hit": false
+    },
+    {
+      "id": "en-04",
+      "type": "in_scope",
+      "language": "en",
+      "retrieved": [
+        "art-91",
+        "art-101",
+        "art-75c",
+        "art-99",
+        "art-85"
+      ],
+      "hit": true
+    },
+    {
+      "id": "en-05",
+      "type": "in_scope",
+      "language": "en",
+      "retrieved": [
+        "art-3-39",
+        "art-3-39",
+        "art-50",
+        "annex-iii-1",
+        "annex-iii-4"
+      ],
+      "hit": false
+    },
+    {
+      "id": "en-06",
+      "type": "in_scope",
+      "language": "en",
+      "retrieved": [
+        "art-19",
+        "art-12",
+        "art-26",
+        "art-73",
+        "art-27"
+      ],
+      "hit": true
+    },
+    {
+      "id": "en-07",
+      "type": "in_scope",
+      "language": "en",
+      "retrieved": [
+        "art-73",
+        "art-3-49",
+        "art-19",
+        "art-46",
+        "art-20"
+      ],
+      "hit": true
+    },
+    {
+      "id": "en-08",
+      "type": "in_scope",
+      "language": "en",
+      "retrieved": [
+        "art-73",
+        "art-3-49",
+        "art-87",
+        "art-46",
+        "art-3-49"
+      ],
+      "hit": true
+    },
+    {
+      "id": "en-09",
+      "type": "in_scope",
+      "language": "en",
+      "retrieved": [
+        "art-57",
+        "art-3-55",
+        "art-62",
+        "art-58",
+        "art-59"
+      ],
+      "hit": true
+    },
+    {
+      "id": "en-10",
+      "type": "in_scope",
+      "language": "en",
+      "retrieved": [
+        "art-60",
+        "art-3-57",
+        "art-60a",
+        "annex-ix",
+        "art-42"
+      ],
+      "hit": true
+    },
+    {
+      "id": "en-11",
+      "type": "in_scope",
+      "language": "en",
+      "retrieved": [
+        "art-3-63",
+        "art-3-64",
+        "art-51",
+        "annex-xiii",
+        "art-3-66"
+      ],
+      "hit": true
+    },
+    {
+      "id": "en-12",
+      "type": "in_scope",
+      "language": "en",
+      "retrieved": [
+        "annex-iii-8",
+        "annex-iii-1",
+        "annex-iii-5",
+        "art-3-11",
+        "annex-iii-6"
+      ],
+      "hit": false
+    },
+    {
+      "id": "en-13",
+      "type": "in_scope",
+      "language": "en",
+      "retrieved": [
+        "art-3-4",
+        "art-26",
+        "art-50",
+        "art-4",
+        "art-86"
+      ],
+      "hit": true
+    },
+    {
+      "id": "en-14",
+      "type": "in_scope",
+      "language": "en",
+      "retrieved": [
+        "art-4",
+        "art-50",
+        "art-21",
+        "annex-iii-6",
+        "annex-iii-7"
+      ],
+      "hit": true
+    },
+    {
+      "id": "en-15",
+      "type": "in_scope",
+      "language": "en",
+      "retrieved": [
+        "art-3-60",
+        "art-3-60",
+        "art-50",
+        "art-4a",
+        "art-48"
+      ],
+      "hit": true
+    },
+    {
+      "id": "en-16",
+      "type": "in_scope",
+      "language": "en",
+      "retrieved": [
+        "annex-iii-4",
+        "annex-iii-2",
+        "annex-iii-1",
+        "annex-iii-8",
+        "art-20"
+      ],
+      "hit": true
+    },
+    {
+      "id": "en-17",
+      "type": "in_scope",
+      "language": "en",
+      "retrieved": [
+        "art-49",
+        "annex-iii-1",
+        "art-7",
+        "annex-ix",
+        "art-43"
+      ],
+      "hit": false
+    },
+    {
+      "id": "en-18",
+      "type": "in_scope",
+      "language": "en",
+      "retrieved": [
+        "art-4",
+        "art-3-56",
+        "art-50",
+        "art-26",
+        "art-3-4"
+      ],
+      "hit": true
+    },
+    {
+      "id": "en-19",
+      "type": "in_scope",
+      "language": "en",
+      "retrieved": [
+        "art-86",
+        "art-7",
+        "annex-iii-8",
+        "art-27",
+        "annex-iii-5"
+      ],
+      "hit": true
+    },
+    {
+      "id": "en-20",
+      "type": "in_scope",
+      "language": "en",
+      "retrieved": [
+        "art-111",
+        "art-113",
+        "art-72",
+        "art-57",
+        "art-70"
+      ],
+      "hit": true
+    },
+    {
+      "id": "en-21",
+      "type": "in_scope",
+      "language": "en",
+      "retrieved": [
+        "art-101",
+        "art-91",
+        "art-51",
+        "art-92",
+        "art-94"
+      ],
+      "hit": true
+    },
+    {
+      "id": "en-22",
+      "type": "in_scope",
+      "language": "en",
+      "retrieved": [
+        "art-3-42",
+        "art-3-41",
+        "art-3-43",
+        "art-3-36",
+        "annex-iii-1"
+      ],
+      "hit": false
+    },
+    {
+      "id": "en-23",
+      "type": "in_scope",
+      "language": "en",
+      "retrieved": [
+        "art-3-23",
+        "art-1",
+        "annex-iii-8",
+        "art-102",
+        "art-111"
+      ],
+      "hit": true
+    },
+    {
+      "id": "en-24",
+      "type": "in_scope",
+      "language": "en",
+      "retrieved": [
+        "art-3-65",
+        "art-55",
+        "art-51",
+        "art-52",
+        "art-90"
+      ],
+      "hit": true
+    },
+    {
+      "id": "en-25",
+      "type": "in_scope",
+      "language": "en",
+      "retrieved": [
+        "art-3-49",
+        "art-73",
+        "art-3-2",
+        "art-3-49",
+        "art-3-65"
+      ],
+      "hit": true
+    },
+    {
+      "id": "en-26",
+      "type": "in_scope",
+      "language": "en",
+      "retrieved": [
+        "art-3-63",
+        "art-3-66",
+        "art-51",
+        "annex-xii",
+        "art-94"
+      ],
+      "hit": true
+    },
+    {
+      "id": "en-27",
+      "type": "in_scope",
+      "language": "en",
+      "retrieved": [
+        "art-24",
+        "art-26",
+        "art-25",
+        "art-20",
+        "art-16"
+      ],
+      "hit": true
+    },
+    {
+      "id": "en-28",
+      "type": "in_scope",
+      "language": "en",
+      "retrieved": [
+        "art-91",
+        "art-51",
+        "art-93",
+        "art-52",
+        "art-92"
+      ],
+      "hit": true
+    },
+    {
+      "id": "de-01",
+      "type": "in_scope",
+      "language": "de",
+      "retrieved": [
+        "annex-iii-1",
+        "annex-iii-2",
+        "art-111",
+        "art-72",
+        "art-43"
+      ],
+      "hit": false
+    },
+    {
+      "id": "de-02",
+      "type": "in_scope",
+      "language": "de",
+      "retrieved": [
+        "annex-iii-1",
+        "art-111",
+        "art-72",
+        "art-46",
+        "art-8"
+      ],
+      "hit": false
+    },
+    {
+      "id": "de-03",
+      "type": "in_scope",
+      "language": "de",
+      "retrieved": [
+        "art-5",
+        "annex-iii-1",
+        "art-56",
+        "art-89",
+        "art-81"
+      ],
+      "hit": true
+    },
+    {
+      "id": "de-04",
+      "type": "in_scope",
+      "language": "de",
+      "retrieved": [
+        "art-5",
+        "art-75a",
+        "art-101",
+        "art-75",
+        "art-56"
+      ],
+      "hit": false
+    },
+    {
+      "id": "de-05",
+      "type": "in_scope",
+      "language": "de",
+      "retrieved": [
+        "art-3-39",
+        "art-50",
+        "art-75a",
+        "annex-iii-1",
+        "art-75d"
+      ],
+      "hit": false
+    },
+    {
+      "id": "de-06",
+      "type": "in_scope",
+      "language": "de",
+      "retrieved": [
+        "art-19",
+        "art-12",
+        "art-18",
+        "art-16",
+        "art-26"
+      ],
+      "hit": true
+    },
+    {
+      "id": "de-07",
+      "type": "in_scope",
+      "language": "de",
+      "retrieved": [
+        "art-73",
+        "art-3-49",
+        "art-89",
+        "art-46",
+        "art-80"
+      ],
+      "hit": true
+    },
+    {
+      "id": "de-08",
+      "type": "in_scope",
+      "language": "de",
+      "retrieved": [
+        "art-73",
+        "art-3-49",
+        "art-87",
+        "art-46",
+        "art-36"
+      ],
+      "hit": true
+    },
+    {
+      "id": "de-09",
+      "type": "in_scope",
+      "language": "de",
+      "retrieved": [
+        "art-57",
+        "art-3-55",
+        "art-58",
+        "art-60a",
+        "art-59"
+      ],
+      "hit": true
+    },
+    {
+      "id": "de-10",
+      "type": "in_scope",
+      "language": "de",
+      "retrieved": [
+        "art-60",
+        "annex-ix",
+        "art-3-57",
+        "art-60a",
+        "art-46"
+      ],
+      "hit": true
+    },
+    {
+      "id": "de-11",
+      "type": "in_scope",
+      "language": "de",
+      "retrieved": [
+        "art-3-60",
+        "art-48",
+        "art-4a",
+        "art-50",
+        "art-3-60"
+      ],
+      "hit": true
+    },
+    {
+      "id": "de-12",
+      "type": "in_scope",
+      "language": "de",
+      "retrieved": [
+        "art-91",
+        "art-54",
+        "art-89",
+        "art-90",
+        "art-61"
+      ],
+      "hit": false
+    },
+    {
+      "id": "de-13",
+      "type": "in_scope",
+      "language": "de",
+      "retrieved": [
+        "art-2",
+        "art-1",
+        "art-3-1",
+        "art-3-66",
+        "art-3-40"
+      ],
+      "hit": true
+    },
+    {
+      "id": "de-14",
+      "type": "in_scope",
+      "language": "de",
+      "retrieved": [
+        "art-3-4",
+        "art-3-3",
+        "art-94",
+        "art-3-5",
+        "art-1"
+      ],
+      "hit": true
+    },
+    {
+      "id": "de-15",
+      "type": "in_scope",
+      "language": "de",
+      "retrieved": [
+        "annex-iii-4",
+        "annex-iii-8",
+        "annex-iii-1",
+        "art-31",
+        "annex-iii-7"
+      ],
+      "hit": true
+    },
+    {
+      "id": "de-16",
+      "type": "in_scope",
+      "language": "de",
+      "retrieved": [
+        "annex-iii-1",
+        "annex-iii-8",
+        "annex-iii-3",
+        "annex-iii-5",
+        "annex-iii-2"
+      ],
+      "hit": false
+    },
+    {
+      "id": "de-17",
+      "type": "in_scope",
+      "language": "de",
+      "retrieved": [
+        "art-3-56",
+        "art-4",
+        "art-3-24",
+        "art-25",
+        "art-26"
+      ],
+      "hit": true
+    },
+    {
+      "id": "de-18",
+      "type": "in_scope",
+      "language": "de",
+      "retrieved": [
+        "art-101",
+        "art-94",
+        "art-53",
+        "art-91",
+        "art-3-63"
+      ],
+      "hit": true
+    },
+    {
+      "id": "de-19",
+      "type": "in_scope",
+      "language": "de",
+      "retrieved": [
+        "art-27",
+        "annex-iii-1",
+        "annex-iii-7",
+        "art-8",
+        "art-43"
+      ],
+      "hit": true
+    },
+    {
+      "id": "de-20",
+      "type": "in_scope",
+      "language": "de",
+      "retrieved": [
+        "art-86",
+        "art-15",
+        "annex-iii-1",
+        "art-43",
+        "annex-iii-8"
+      ],
+      "hit": true
+    },
+    {
+      "id": "de-21",
+      "type": "in_scope",
+      "language": "de",
+      "retrieved": [
+        "art-3-1",
+        "art-1",
+        "art-3-40",
+        "art-3-66",
+        "art-3-55"
+      ],
+      "hit": true
+    },
+    {
+      "id": "de-22",
+      "type": "in_scope",
+      "language": "de",
+      "retrieved": [
+        "art-3-68",
+        "art-3-4",
+        "art-94",
+        "art-3-5",
+        "art-25"
+      ],
+      "hit": false
+    },
+    {
+      "id": "de-23",
+      "type": "in_scope",
+      "language": "de",
+      "retrieved": [
+        "art-3-60",
+        "art-1",
+        "art-3-1",
+        "art-65",
+        "art-3-48"
+      ],
+      "hit": true
+    },
+    {
+      "id": "de-24",
+      "type": "in_scope",
+      "language": "de",
+      "retrieved": [
+        "art-3-12",
+        "art-3-18",
+        "art-3-66",
+        "art-3-25",
+        "art-3-40"
+      ],
+      "hit": true
+    },
+    {
+      "id": "de-25",
+      "type": "in_scope",
+      "language": "de",
+      "retrieved": [
+        "art-47",
+        "art-23",
+        "art-18",
+        "art-16",
+        "art-19"
+      ],
+      "hit": true
+    },
+    {
+      "id": "de-26",
+      "type": "in_scope",
+      "language": "de",
+      "retrieved": [
+        "art-48",
+        "art-3-24",
+        "art-16",
+        "art-83",
+        "art-23"
+      ],
+      "hit": true
+    },
+    {
+      "id": "x-01",
+      "type": "cross_language",
+      "language": "de",
+      "retrieved": [
+        "art-16",
+        "art-113",
+        "art-23",
+        "art-7",
+        "art-73"
+      ],
+      "hit": true
+    },
+    {
+      "id": "x-02",
+      "type": "cross_language",
+      "language": "de",
+      "retrieved": [
+        "art-50",
+        "art-5",
+        "annex-x-3",
+        "art-55",
+        "art-4a"
+      ],
+      "hit": true
+    },
+    {
+      "id": "x-03",
+      "type": "cross_language",
+      "language": "de",
+      "retrieved": [
+        "art-46",
+        "art-18",
+        "art-73",
+        "art-22",
+        "art-23"
+      ],
+      "hit": false
+    },
+    {
+      "id": "x-04",
+      "type": "cross_language",
+      "language": "en",
+      "retrieved": [
+        "art-5",
+        "annex-iii-1",
+        "art-75a",
+        "art-75d",
+        "art-96"
+      ],
+      "hit": false
+    },
+    {
+      "id": "x-05",
+      "type": "cross_language",
+      "language": "en",
+      "retrieved": [
+        "annex-x-3",
+        "annex-x-6",
+        "art-81",
+        "annex-x-7",
+        "art-65"
+      ],
+      "hit": false
+    },
+    {
+      "id": "x-06",
+      "type": "cross_language",
+      "language": "en",
+      "retrieved": [
+        "art-60",
+        "art-3-57",
+        "annex-iii-1",
+        "art-60a",
+        "annex-ix"
+      ],
+      "hit": true
+    },
+    {
+      "id": "o-01",
+      "type": "out_of_scope",
+      "language": "en",
+      "retrieved": [
+        "annex-i-a",
+        "annex-iv-8",
+        "art-3-14b",
+        "art-106",
+        "annex-x-3"
+      ],
+      "hit": null
+    },
+    {
+      "id": "o-02",
+      "type": "out_of_scope",
+      "language": "en",
+      "retrieved": [
+        "art-100",
+        "art-99",
+        "art-101",
+        "art-71",
+        "annex-x-3"
+      ],
+      "hit": null
+    },
+    {
+      "id": "o-03",
+      "type": "out_of_scope",
+      "language": "de",
+      "retrieved": [
+        "art-108",
+        "art-3-14a",
+        "art-113",
+        "art-100",
+        "art-1"
+      ],
+      "hit": null
+    },
+    {
+      "id": "o-04",
+      "type": "out_of_scope",
+      "language": "en",
+      "retrieved": [
+        "art-101",
+        "art-15",
+        "annex-xii",
+        "art-91",
+        "annex-xiii"
+      ],
+      "hit": null
+    },
+    {
+      "id": "o-05",
+      "type": "out_of_scope",
+      "language": "de",
+      "retrieved": [
+        "art-55",
+        "art-75",
+        "art-53",
+        "art-50",
+        "art-8"
+      ],
+      "hit": null
+    },
+    {
+      "id": "o-06",
+      "type": "out_of_scope",
+      "language": "en",
+      "retrieved": [
+        "art-3-1",
+        "art-3-16",
+        "art-3-18",
+        "art-3-66",
+        "art-3-41"
+      ],
+      "hit": null
+    }
+  ]
+}

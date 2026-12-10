@@ -1,7 +1,11 @@
 """Tests for the BM25 sparse vectors. fastembed runs locally, so no mocks are needed
 (the first run downloads the small stemmer and stopword files)."""
 
-from eu_ai_act_assistant.embeddings import bm25_length, embed_sparse
+import numpy as np
+import pytest
+
+from eu_ai_act_assistant import config, embeddings
+from eu_ai_act_assistant.embeddings import bm25_length, embed, embed_sparse
 
 
 def test_query_has_weight_one_per_word():
@@ -45,3 +49,29 @@ def test_longer_average_raises_passage_weights():
     short_avg = embed_sparse(text, kind="passage", language="en", avg_len=2)
     long_avg = embed_sparse(text, kind="passage", language="en", avg_len=400)
     assert all(a < b for a, b in zip(short_avg.values, long_avg.values))
+
+
+def test_e5_gets_the_prefix_and_never_the_titan_collection(monkeypatch):
+    monkeypatch.setenv("EMBED_PROVIDER", "onnx")
+    monkeypatch.setenv("QDRANT_COLLECTION", "ai_act_titan_v2")  # as it may be set in .env
+    config.get_settings.cache_clear()
+    texts = []
+
+    class FakeE5:  # no 470 MB download in the tests
+        def embed(self, batch):
+            texts.extend(batch)
+            return [np.zeros(384)]
+
+    monkeypatch.setattr(embeddings, "e5_model", FakeE5)
+    result = embed("Who is a deployer?", kind="query")
+    embed("Article 3", kind="passage")
+    assert texts == ["query: Who is a deployer?", "passage: Article 3"]
+    assert len(result.vector) == embeddings.dimensions() == 384 and result.tokens == 0
+    assert config.get_settings().qdrant_collection == "ai_act_e5_small"
+
+
+def test_unknown_embed_provider_is_refused(monkeypatch):
+    monkeypatch.setenv("EMBED_PROVIDER", "titan")
+    config.get_settings.cache_clear()
+    with pytest.raises(RuntimeError, match="EMBED_PROVIDER"):
+        config.get_settings()
