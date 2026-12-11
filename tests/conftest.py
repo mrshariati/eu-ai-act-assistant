@@ -12,6 +12,7 @@ def fake_settings(monkeypatch):
     monkeypatch.setenv("EMBED_PROVIDER", "bedrock")
     monkeypatch.setenv("EMBED_MODEL_ID", "amazon.titan-embed-text-v2:0")
     monkeypatch.setenv("CHAT_MODEL_ID", "qwen.qwen3-235b-a22b-2507-v1:0")
+    monkeypatch.setenv("TRANSLATE_MODEL_ID", "test.translate-model")
     monkeypatch.setenv("QDRANT_URL", "http://qdrant.test")
     monkeypatch.setenv("QDRANT_API_KEY", "test-key")
     monkeypatch.setenv("QDRANT_COLLECTION", "test_collection")

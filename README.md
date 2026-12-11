@@ -47,7 +47,7 @@ uv run python check_setup.py
 Build the index once (the raw EUR-Lex HTML files are in `data/raw/`):
 
 ```bash
-uv run python -m ingest.chunk    # parse EN + DE, write data/processed/chunks.jsonl (318 chunks)
+uv run python -m ingest.chunk    # parse EN + DE, write data/processed/chunks.jsonl (456 chunks)
 uv run python -m ingest.index    # embed (Titan + BM25) and upload to Qdrant, about $0.004
 ```
 
@@ -63,25 +63,54 @@ uv run python -m eu_ai_act_assistant.answer "Ab wann gelten die Pflichten für H
 | `--lang en\|de` | search only chunks in one language (default: both) |
 | `--mode hybrid\|dense` | hybrid = dense + BM25 fused with RRF (default); dense = vector search only |
 | `--rerank` | the chat model reranks 20 candidates (about +$0.001 and +0.7 s per question) |
-| `--translate` | translates the question, so the keyword search also covers the other language |
+| `--no-translate` | switches off translating the question; by default the keyword search also covers the other language |
 
 Every request writes one JSON log line to stderr: latency per step, tokens, estimated cost and model IDs (never the question or answer text).
 
 ## How retrieval works
 
-1. **Chunks:** one per article or annex; long annexes are split by section or point (`en-art-5`, `de-annex-iii-4`).
+1. **Chunks:** one per article or annex; long annexes are split by section or point, Article 3 by definition (`en-art-5`, `de-annex-iii-4`, `en-art-3-4`).
 2. **Two vectors per chunk** in Qdrant: a dense Titan V2 embedding (meaning, works across languages) and a sparse BM25 vector (exact words such as "Article 113"; English and German stemmers; IDF computed by Qdrant).
 3. **Hybrid search:** one dense search plus one BM25 search per language, merged with Reciprocal Rank Fusion in a single Qdrant query.
 4. **Optional reranking** with the chat model, because no Bedrock rerank model is available on demand in `eu-north-1`.
 
-Known gap: questions whose words differ from the legal text can still miss the right article, e.g. "When do the high-risk obligations apply?" does not retrieve Article 113 (it says "shall apply from", not "obligations"). The Day 3 evaluation measures such cases before anything is tuned.
+Known gap: questions whose words differ from the legal text can still miss the right article, e.g. "When do the high-risk obligations apply?" does not retrieve Article 113 (it says "shall apply from", not "obligations").
+
+## Evaluation
+
+66 questions in German and English ([eval/questions.jsonl](eval/questions.jsonl)): 60 the AI Act answers and 6 out of scope. Differences of 1-2 questions are within the noise.
+
+```bash
+uv run python eval/run_eval.py                    # search + answers, replies are cached
+uv run python eval/run_eval.py --retrieval-only   # search only
+```
+
+**Search** (right article among the 5 chunks, of 60 questions):
+
+| Embedding model | Dense only | Hybrid | Hybrid + translation |
+| --- | --- | --- | --- |
+| **Titan V2** (default) | 53 | 54 | **56** |
+| multilingual-e5-small (local) | 44 | not tested | 51 |
+
+e5 is free and needs no AWS call, but it reads only the first 512 tokens of a chunk: 122 of the 456 chunks are longer. To try it: `EMBED_PROVIDER=onnx uv run python -m ingest.index`, then `run_eval.py --embed onnx`. It uses its own collection, `ai_act_e5_small`.
+
+**Chat models** (same chunks for all three):
+
+| | Qwen3 235B (default) | gpt-oss-120b | Nova Lite |
+| --- | --- | --- | --- |
+| Correct answers (of 60) | **56** | 54 | 53 |
+| Out-of-scope questions refused | 6/6 | 6/6 | 6/6 |
+| Cost per question | $0.0011 | $0.0008 | $0.0003 |
+| Median answer time (10 questions) | 1.9 s | 1.9 s | 0.7 s |
+
+GitHub Actions checks every pull request against [eval/baseline.json](eval/baseline.json) and fails if a metric gets clearly worse.
 
 ## Roadmap
 
 - [x] Setup: Bedrock and Qdrant connection check
 - [x] Day 1: ingestion and chunking (EN/DE), baseline retrieval, answers with citations
 - [x] Day 2: hybrid search and reranking, cross-language questions
-- [ ] Day 3: evaluation set, metrics, regression check in CI, cost and latency logging
+- [x] Day 3: evaluation set, metrics, regression check in CI, cost and latency logging
 - [ ] Day 4: risk-tier agent, guardrails, human-review step
 - [ ] Day 5: deployment to AWS Lambda, architecture diagram, evaluation results, demo
 

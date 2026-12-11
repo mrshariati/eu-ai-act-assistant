@@ -1,0 +1,75 @@
+# Tier 2: the full evaluation with answers from the chat model (costs up to ~$0.10 per run).
+# Runs only when it can show something new:
+# - only for pull requests that are not drafts (open a PR as draft while you are still working),
+#   or for a draft that has the label "run-eval"
+# - only if a file that can change the answers changed (see paths below)
+# Most answers come from the committed cache eval/cache/chat.jsonl, so a run usually pays only
+# for the questions whose prompt changed. AWS access comes from OIDC (infra/ci-role.yaml).
+
+name: Evaluation (answers)
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review, labeled]
+    paths:
+      - "src/**"
+      - "eval/questions.jsonl"
+      - "eval/run_eval.py"
+      - "eval/baseline.json"
+      - "pyproject.toml"
+      - "uv.lock"
+      - ".github/workflows/eval-answers.yml"
+  workflow_dispatch:  # "Run workflow" button in the Actions tab
+
+concurrency:
+  group: eval-answers-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+  id-token: write  # lets the job request the OIDC token for AWS
+
+jobs:
+  answers:
+    name: Full evaluation + regression check
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      github.event.pull_request.draft == false ||
+      contains(github.event.pull_request.labels.*.name, 'run-eval')
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+
+      - name: Install packages
+        run: uv sync --locked
+
+      - uses: actions/cache@v4
+        with:
+          path: /tmp/fastembed_cache
+          key: fastembed-bm25-v1
+
+      # Exchanges GitHub's OIDC token for temporary AWS credentials of the role eu-ai-act-ci.
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ secrets.AWS_CI_ROLE_ARN }}
+          aws-region: eu-north-1
+
+      - name: Full evaluation + regression check
+        run: uv run python eval/run_eval.py --check-baseline
+        env:
+          AWS_REGION: eu-north-1
+          QDRANT_URL: ${{ secrets.QDRANT_URL }}
+          QDRANT_API_KEY: ${{ secrets.QDRANT_API_KEY }}
+
+      - name: Keep the results file
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: answer-results
+          path: eval/results/
+          retention-days: 14

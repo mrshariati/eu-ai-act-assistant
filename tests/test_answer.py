@@ -48,6 +48,7 @@ def test_chat_takes_first_text_block_after_reasoning():
 def test_citation_labels():
     assert citation_label(ART_5) == "Article 5"
     assert citation_label(ANNEX_III_4) == "Annex III, point 4"
+    assert citation_label({"doc_type": "article", "number": "3", "part": "4"}) == "Article 3, point (4)"
     assert citation_label({"doc_type": "annex", "number": "I", "part": "A"}) == "Annex I, section A"
     assert citation_label({"doc_type": "annex", "number": "II", "part": None}) == "Annex II"
 
@@ -72,7 +73,7 @@ def test_answer_question_end_to_end_with_fakes(caplog):
     # The (hybrid) search used k and the language filter in every prefetch.
     kwargs = qdrant.query_points.call_args.kwargs
     assert kwargs["collection_name"] == "test_collection"
-    assert kwargs["limit"] == 3
+    assert kwargs["limit"] == 3 + 10  # k + TIE_MARGIN
     assert all(p.filter.must[0].match.value == "en" for p in kwargs["prefetch"])
 
     # Exactly one JSON log line, without the question text.
@@ -110,15 +111,16 @@ def converse_reply(text: str, input_tokens: int = 1000, output_tokens: int = 100
 
 def test_rerank_reorders_sources_and_is_logged_separately(caplog):
     bedrock = fake_bedrock([])
-    # First converse call = reranker ("2, 1"), second = the answer.
+    # Both fake hits have score 0.5, so search sorts the tie by chunk ID: [de-annex-iii-4, en-art-5].
+    # First converse call = reranker ("2, 1": en-art-5 first), second = the answer.
     bedrock.converse.side_effect = [converse_reply("2, 1", 3000, 5),
-                                    converse_reply("Ja (Anhang III Nummer 4).\n\nHinweis: Dies ist keine Rechtsberatung.")]
-    qdrant = fake_qdrant([ART_5, ANNEX_III_4])
+                                    converse_reply("Subliminal techniques (Article 5).\n\nNote: This is not legal advice.")]
+    qdrant = fake_qdrant([ANNEX_III_4, ART_5])
     with caplog.at_level(logging.INFO, logger="eu_ai_act_assistant.requests"):
-        answer = answer_question("Bewerber?", k=1, use_rerank=True, qdrant=qdrant, bedrock=bedrock)
+        answer = answer_question("Bewerber?", k=1, use_rerank=True, use_translate=False, qdrant=qdrant, bedrock=bedrock)
 
-    assert [h.chunk_id for h in answer.sources] == ["de-annex-iii-4"]
-    assert qdrant.query_points.call_args.kwargs["limit"] == 20  # candidates for the reranker
+    assert [h.chunk_id for h in answer.sources] == ["en-art-5"]
+    assert qdrant.query_points.call_args.kwargs["limit"] == 20 + 10  # reranker candidates + TIE_MARGIN
     log = json.loads(caplog.records[-1].getMessage())
     assert log["rerank"]["input_tokens"] == 3000 and log["rerank"]["output_tokens"] == 5
     assert log["rerank"]["cost_usd"] == round(estimate_cost("qwen.qwen3-235b-a22b-2507-v1:0", 3000, 5), 6)
@@ -134,10 +136,59 @@ def test_translate_feeds_bm25_and_is_logged(caplog):
                                     converse_reply("Ab 2027.\n\nHinweis: Dies ist keine Rechtsberatung.")]
     qdrant = fake_qdrant([ANNEX_III_4])
     with caplog.at_level(logging.INFO, logger="eu_ai_act_assistant.requests"):
-        answer_question("Ab wann gelten die Pflichten?", use_translate=True, qdrant=qdrant, bedrock=bedrock)
+        answer_question("Ab wann gelten die Pflichten?", qdrant=qdrant, bedrock=bedrock)  # on by default
 
     # dense + BM25 (de, original) + BM25 (en, translation)
     assert len(qdrant.query_points.call_args.kwargs["prefetch"]) == 3
     log = json.loads(caplog.records[-1].getMessage())
     assert log["translate"]["input_tokens"] == 50
     assert log["latency_ms"]["translate"] is not None
+
+
+def test_is_refusal_recognises_both_sentences_tolerantly():
+    from eu_ai_act_assistant.answer import REFUSAL, is_refusal
+    assert is_refusal(REFUSAL["en"] + "\n\nNote: This is not legal advice.")
+    assert is_refusal("  der ABGERUFENE Text der KI-Verordnung\ndeckt diese Frage nicht ab")
+    assert not is_refusal("Subliminal techniques are prohibited (Article 5(1)(a)).")
+    # A real answer that ends with the sentence is an answer, not a refusal.
+    assert not is_refusal("Subliminal techniques are prohibited (Article 5(1)(a)).\n\n" + REFUSAL["en"])
+
+
+def test_prompt_contains_the_refusal_sentences():
+    from eu_ai_act_assistant.answer import REFUSAL, SYSTEM_PROMPT
+    assert REFUSAL["en"] in SYSTEM_PROMPT and REFUSAL["de"] in SYSTEM_PROMPT
+
+
+def test_refusal_is_returned_and_logged(caplog):
+    from eu_ai_act_assistant.answer import REFUSAL
+    bedrock = fake_bedrock([{"text": REFUSAL["en"] + "\n\nNote: This is not legal advice."}])
+    with caplog.at_level(logging.INFO, logger="eu_ai_act_assistant.requests"):
+        answer = answer_question("What is the capital of France?", qdrant=fake_qdrant([ART_5]), bedrock=bedrock)
+    assert answer.refused
+    assert json.loads(caplog.records[-1].getMessage())["refused"] is True
+
+
+def test_normal_answer_is_not_a_refusal():
+    bedrock = fake_bedrock([{"text": "Subliminal techniques (Article 5(1)(a)).\n\nNote: This is not legal advice."}])
+    assert not answer_question("What is prohibited?", qdrant=fake_qdrant([ART_5]), bedrock=bedrock).refused
+
+
+def test_no_translation_call_when_it_would_not_be_used():
+    for question, options in (("What is prohibited?", {"language": "en"}),  # only English chunks are searched
+                              ("What is prohibited?", {"mode": "dense"}),
+                              ("What is prohibited?", {"use_translate": False})):
+        bedrock = fake_bedrock([{"text": "Answer (Article 5).\n\nNote: This is not legal advice."}])
+        answer = answer_question(question, qdrant=fake_qdrant([ART_5]), bedrock=bedrock, **options)
+        assert bedrock.converse.call_count == 1 and answer.log["translate"] is None, options
+
+
+def test_cross_language_search_is_translated():
+    bedrock = fake_bedrock([{"text": "x"}])
+    answer = answer_question("Welche Praktiken sind verboten?", language="en", qdrant=fake_qdrant([ART_5]), bedrock=bedrock)
+    assert bedrock.converse.call_count == 2 and answer.log["translate"] is not None
+
+
+def test_refusal_with_non_breaking_hyphen_is_recognised():
+    from eu_ai_act_assistant.answer import REFUSAL, is_refusal
+
+    assert is_refusal(REFUSAL["de"].replace("-", "\u2011"))  # gpt-oss writes "KI\u2011Verordnung"

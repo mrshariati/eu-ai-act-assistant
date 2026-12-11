@@ -34,7 +34,7 @@ class Section:
     chapter: str  # "CHAPTER II: PROHIBITED AI PRACTICES"; empty for annexes
     anchor: str  # the HTML id, e.g. "art_5", used for the source URL
     text: str  # the full body text
-    # Annexes only: (part number, text) per top-level section or point.
+    # (part number, text) per top-level section or point, e.g. one per definition in Article 3.
     # chunk.py decides whether to use these parts or the whole text.
     parts: list[tuple[str, str]] = field(default_factory=list)
 
@@ -62,6 +62,31 @@ def _is_label(tag: Tag) -> bool:
 BLOCK_TAGS = {"div", "p", "table", "tbody", "tr", "td", "hr", "br", "col"}
 
 
+def _is_footnote_ref(tag: Tag) -> bool:
+    """A link to a footnote, e.g. "Council (<a id="src.E0001"><span class="superscript">1</span></a>)".
+    The footnotes themselves are skipped (SKIP_CLASSES), so we drop the references too."""
+    return tag.name == "a" and str(tag.get("id", "")).startswith("src.E")
+
+
+def inline_text(tag: Tag) -> str:
+    """Text of an inline element. EUR-Lex writes exponents as <span class="superscript">;
+    we write them with "^", so "10<span class="superscript">25</span>" becomes "10^25"
+    instead of the wrong number "1025"."""
+    if _is_footnote_ref(tag):
+        return ""
+    if "superscript" in _classes(tag):
+        return "^" + tag.get_text()
+    text = ""
+    for child in tag.children:
+        if isinstance(child, Comment):
+            continue
+        if isinstance(child, NavigableString):
+            text += str(child)
+        elif isinstance(child, Tag):
+            text += inline_text(child)
+    return text
+
+
 def element_text(root: Tag) -> str:
     """Turn an article or annex element (or one part of it) into readable plain text.
 
@@ -78,7 +103,8 @@ def element_text(root: Tag) -> str:
 
     def add_line(text: str) -> None:
         nonlocal pending_label
-        text = clean(text)
+        # "( )" is what is left of a dropped footnote reference, see _is_footnote_ref.
+        text = clean(re.sub(r"\s*\(\s*\)", "", text))
         if text:
             lines.append(pending_label + text)
             pending_label = ""
@@ -107,7 +133,7 @@ def element_text(root: Tag) -> str:
                 buffer = ""
                 walk(child)
             else:
-                buffer += child.get_text()
+                buffer += inline_text(child)
         add_line(buffer)
 
     walk(root)
@@ -125,17 +151,24 @@ def _chapter_of(tag: Tag) -> str:
     return ": ".join(parts)
 
 
+def clean_title(text: str) -> str:
+    """Like clean(), and drop a stray apostrophe at the end: the English EUR-Lex HTML
+    has the typo "Subject matter'" as the title of Article 1."""
+    return clean(text).rstrip("'")
+
+
 def parse_article(div: Tag) -> Section:
     heading = div.find("p", class_="title-article-norm")
     title = div.find("p", class_="stitle-article-norm")
     return Section(
         doc_type="article",
         number=div["id"].removeprefix("art_"),
-        title=clean(title.get_text(" ")) if title else "",
+        title=clean_title(title.get_text(" ")) if title else "",
         heading=clean(heading.get_text(" ")) if heading else "",
         chapter=_chapter_of(div),
         anchor=div["id"],
         text=element_text(div),
+        parts=split_parts(div),
     )
 
 
@@ -151,13 +184,13 @@ def _annex_title(div: Tag) -> str:
 
 def _part_number(label: str, fallback: int) -> str:
     """ "Section A. List ..." -> "A", "Abschnitt B — ..." -> "B", "1. Introduction" -> "1",
-    "3. " -> "3", "(a) " -> "a". Falls back to a running count."""
-    match = re.match(r"^(?:Section|Abschnitt)?\s*\(?([A-Z]|\d+)\b", label)
+    "3. " -> "3", "(14a) " -> "14a" (inserted by an amendment). Falls back to a running count."""
+    match = re.match(r"^(?:Section|Abschnitt)?\s*\(?([A-Z]|\d+[a-z]?)\b", label)
     return match.group(1) if match else str(fallback)
 
 
-def annex_parts(div: Tag) -> list[tuple[str, str]]:
-    """Split an annex at its top-level section headings ("title-gr-seq-level-1").
+def split_parts(div: Tag) -> list[tuple[str, str]]:
+    """Split an annex or article at its top-level section headings ("title-gr-seq-level-1").
     If it has none, split at its top-level numbered points instead.
     Text before the first split point (the introduction) goes into the first part."""
     children = [c for c in div.find_all(recursive=False) if isinstance(c, Tag)]
@@ -205,7 +238,7 @@ def parse_annex(div: Tag) -> Section:
         chapter="",
         anchor=div["id"],
         text=element_text(div),
-        parts=annex_parts(div),
+        parts=split_parts(div),
     )
 
 

@@ -184,3 +184,45 @@ def test_real_article_5_text(real_chunks):
     assert en["en-art-5"].text.startswith("Article 5 – Prohibited AI practices\n1. The following AI practices")
     assert de["de-art-5"].text.startswith("Artikel 5 – Verbotene Praktiken im KI-Bereich\n(1) Folgende Praktiken")
     assert en["en-annex-iii-1"].text.split("\n")[2].startswith("1. Biometrics")
+
+
+def test_superscript_is_written_with_caret():
+    html = ('<div class="eli-subdivision" id="art_51"><p class="title-article-norm">Article 51</p>'
+            '<p class="norm">greater than 10<span class="superscript">25</span>.</p></div>')
+    assert parse_html(html)[0].text == "greater than 10^25."
+
+
+def test_stray_apostrophe_at_end_of_title_is_removed():
+    html = ('<div class="eli-subdivision" id="art_1"><p class="title-article-norm">Article 1</p>'
+            '<div class="eli-title"><p class="stitle-article-norm">Subject matter\'</p></div>'
+            '<p class="norm">Text.</p></div>')
+    assert parse_html(html)[0].title == "Subject matter"
+
+
+def test_real_article_51_keeps_the_exponent(real_chunks):
+    en = {c.id: c for c in real_chunks["en"]}
+    de = {c.id: c for c in real_chunks["de"]}
+    assert "greater than 10^25" in en["en-art-51"].text
+    assert "mehr als 10^25" in de["de-art-51"].text
+    assert en["en-art-1"].title == "Subject matter"
+
+
+def test_footnote_references_are_dropped():
+    html = ('<div class="eli-subdivision" id="art_40"><p class="title-article-norm">Article 40</p>'
+            '<p class="norm">of the Council\xa0(<a href="#E0001" id="src.E0001">\n'
+            '<span class="superscript">1</span>\n</a>) and without delay</p></div>')
+    assert parse_html(html)[0].text == "of the Council and without delay"
+
+
+def test_real_files_have_no_footnote_references_left(real_chunks):
+    for chunks in real_chunks.values():
+        for c in chunks:
+            assert "( ^" not in c.text and "()" not in c.text, c.id
+            assert "^" not in c.text or c.id.endswith("-art-51"), c.id  # the only real exponent
+
+
+def test_article_3_has_one_chunk_per_definition(real_chunks):
+    for lang, word in (("en", "‘deployer’"), ("de", "„Betreiber“")):
+        parts = {c.part: c for c in real_chunks[lang] if c.doc_type == "article" and c.number == "3"}
+        assert len(parts) == 70 and {"1", "14a", "14b", "68"} <= set(parts)  # 14a, 14b: inserted by the amendment
+        assert parts["4"].id == f"{lang}-art-3-4" and word in parts["4"].text

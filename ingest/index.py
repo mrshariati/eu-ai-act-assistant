@@ -2,7 +2,7 @@
 
 Run after ingest.chunk:  uv run python -m ingest.index
 The collection is deleted and created again each time, so it always matches chunks.jsonl.
-Each point has two named vectors: "dense" (Titan) and "sparse" (BM25, for hybrid search).
+Each point has two named vectors: "dense" (Titan, or e5 with EMBED_PROVIDER=onnx) and "sparse" (BM25, for hybrid search).
 """
 
 import json
@@ -12,7 +12,7 @@ from statistics import mean
 from qdrant_client import models
 
 from eu_ai_act_assistant.config import get_settings, estimate_cost
-from eu_ai_act_assistant.embeddings import DIMENSIONS, bm25_length, embed, embed_sparse
+from eu_ai_act_assistant.embeddings import bm25_length, dimensions, embed, embed_sparse
 from eu_ai_act_assistant.retrieval import DENSE_VECTOR, SPARSE_VECTOR, get_qdrant_client, point_id
 from ingest.chunk import OUT_FILE as CHUNKS_FILE
 
@@ -30,8 +30,8 @@ def recreate_collection(qdrant, name: str) -> None:
         qdrant.delete_collection(name)
     qdrant.create_collection(
         collection_name=name,
-        # Named vector "dense". Titan vectors are normalized, so cosine = dot product.
-        vectors_config={DENSE_VECTOR: models.VectorParams(size=DIMENSIONS, distance=models.Distance.COSINE)},
+        # Named vector "dense". Titan and e5 vectors are normalized, so cosine = dot product.
+        vectors_config={DENSE_VECTOR: models.VectorParams(size=dimensions(), distance=models.Distance.COSINE)},
         # BM25 vectors from fastembed hold only the term-frequency part. modifier=IDF makes Qdrant
         # add the IDF part (rare words count more), computed from all points in the collection.
         sparse_vectors_config={SPARSE_VECTOR: models.SparseVectorParams(modifier=models.Modifier.IDF)},

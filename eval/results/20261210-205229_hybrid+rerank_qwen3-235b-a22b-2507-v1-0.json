@@ -1,0 +1,1414 @@
+{
+  "config": "hybrid+rerank_qwen3-235b-a22b-2507-v1-0",
+  "date": "2026-12-10T20:52:29+00:00",
+  "chat_model_id": "qwen.qwen3-235b-a22b-2507-v1:0",
+  "embed_model_id": "amazon.titan-embed-text-v2:0",
+  "options": {
+    "mode": "hybrid",
+    "rerank": true,
+    "translate": false,
+    "k": 5
+  },
+  "metrics": {
+    "questions": 54,
+    "recall_at_k": 0.896,
+    "answer_correctness": 0.917,
+    "citation_accuracy": 0.896,
+    "citations_grounded": 1,
+    "correct_refusal_rate": 1,
+    "false_refusal_rate": 0.042,
+    "note_language_ok": 0.963,
+    "cost_usd_per_question": 0.002312,
+    "cost_usd_total": 0.1248,
+    "latency_ms_p50": 1904,
+    "latency_ms_p95": 4942,
+    "counts": {
+      "recall_at_k": 48,
+      "answer_correctness": 48,
+      "citation_accuracy": 48,
+      "citations_grounded": 46,
+      "correct_refusal_rate": 6,
+      "false_refusal_rate": 48,
+      "note_language_ok": 54
+    }
+  },
+  "cache": {
+    "embed_hits": 54,
+    "embed_misses": 0,
+    "chat_hits": 108,
+    "chat_misses": 0
+  },
+  "run_seconds": 4,
+  "rows": [
+    {
+      "id": "en-01",
+      "type": "in_scope",
+      "language": "en",
+      "retrieved": [
+        "art-6",
+        "art-16",
+        "art-2",
+        "art-25",
+        "art-80"
+      ],
+      "hit": false,
+      "refused": false,
+      "correct": false,
+      "missing_facts": [
+        "2 December 2027",
+        "2 August 2028"
+      ],
+      "cited": [
+        "annex-i",
+        "annex-iii",
+        "art-16",
+        "art-25",
+        "art-6"
+      ],
+      "citations_grounded": true,
+      "citation_correct": false,
+      "note_language_ok": true,
+      "cost_usd": 0.002201,
+      "latency_ms": 4814,
+      "answer": "The high-risk obligations apply when an AI system is classified as high-risk under Article 6. This includes:\n\n1. AI systems that are intended to be used as a safety component of a product, or are themselves a product, covered by Union harmonisation legislation listed in Annex I, and where the product (or the AI system as a product) is required to undergo a third-party conformity assessment for health and safety risks (Article 6(1)).\n\n2. AI systems listed in Annex III, unless they do not pose a significant risk of harm to health, safety, or fundamental rights and meet one of the narrow exceptions in Article 6(3), such as performing a narrow procedural task or a preparatory task, or improving a prior human decision with proper human review.\n\n3. The obligations under Article 16 apply to providers of high-risk AI systems before placing them on the market or putting them into service, including compliance with requirements in Section 2, conformity assessment, CE marking, documentation, registration, and quality management (Article 16).\n\nAdditionally, if a provider modifies an AI system in a way that makes it high-risk, or a third party (e.g., importer, distributor, deployer) puts their name on a high-risk system or substantially modifies it, they become the provider and are subject to the same obligations (Article 25(1)).\n\nNote: This is not legal advice."
+    },
+    {
+      "id": "en-02",
+      "type": "in_scope",
+      "language": "en",
+      "retrieved": [
+        "art-5",
+        "art-81",
+        "art-96",
+        "art-112",
+        "art-111"
+      ],
+      "hit": true,
+      "refused": false,
+      "correct": true,
+      "missing_facts": [],
+      "cited": [
+        "art-2",
+        "art-5"
+      ],
+      "citations_grounded": true,
+      "citation_correct": true,
+      "note_language_ok": true,
+      "cost_usd": 0.002394,
+      "latency_ms": 5179,
+      "answer": "The following AI practices are prohibited under Article 5:\n\n(a) Using AI systems that deploy subliminal or manipulative techniques to materially distort a person’s behaviour, causing significant harm (Article 5(1)(a)).\n\n(b) Using AI systems that exploit vulnerabilities due to age, disability, or social/economic situation to materially distort behaviour, causing significant harm (Article 5(1)(b)).\n\n(ba) Using AI systems to generate or manipulate realistic intimate images or videos of identifiable persons without their explicit, informed, and freely-given consent (Article 5(1)(ba)).\n\n(bb) Using AI systems to generate or manipulate material covered by Article 2(c) and (e) of Directive 2011/93/EU, unless a “without right” defence applies under national law (Article 5(1)(bb)).\n\n(c) Using AI systems for social scoring based on social behaviour or personal characteristics that lead to unjustified or disproportionate detrimental treatment (Article 5(1)(c)).\n\n(d) Using AI systems to assess or predict criminal risk based solely on profiling or personality traits, except when supporting human assessment already based on objective facts (Article 5(1)(d)).\n\n(e) Using AI systems to create or expand facial recognition databases via untargeted scraping from the internet or CCTV (Article 5(1)(e)).\n\n(f) Using AI systems to infer emotions in workplace or education settings, except for medical or safety reasons (Article 5(1)(f)).\n\n(g) Using biometric categorisation systems to deduce or infer sensitive characteristics such as race, political opinions, religion, sexual orientation, etc., except for lawful labelling or filtering in law enforcement (Article 5(1)(g)).\n\n(h) Using ‘real-time’ remote biometric identification in publicly accessible spaces for law enforcement, unless strictly necessary for specific objectives like finding victims of trafficking, preventing terrorist attacks, or identifying suspects of serious crimes (Article 5(1)(h)).\n\nNote: This is not legal advice."
+    },
+    {
+      "id": "en-03",
+      "type": "in_scope",
+      "language": "en",
+      "retrieved": [
+        "art-101",
+        "art-99",
+        "art-100",
+        "art-75c",
+        "art-5"
+      ],
+      "hit": true,
+      "refused": false,
+      "correct": true,
+      "missing_facts": [],
+      "cited": [
+        "art-5",
+        "art-99"
+      ],
+      "citations_grounded": true,
+      "citation_correct": true,
+      "note_language_ok": true,
+      "cost_usd": 0.002504,
+      "latency_ms": 1773,
+      "answer": "The maximum fine for non-compliance with the prohibition of AI practices referred to in Article 5 is up to EUR 35,000,000 or, if the offender is an undertaking, up to 7% of its total worldwide annual turnover for the preceding financial year, whichever is higher (Article 99(3)).\n\nNote: This is not legal advice."
+    },
+    {
+      "id": "en-04",
+      "type": "in_scope",
+      "language": "en",
+      "retrieved": [
+        "art-101",
+        "art-101",
+        "art-99",
+        "art-99",
+        "art-75b"
+      ],
+      "hit": true,
+      "refused": false,
+      "correct": true,
+      "missing_facts": [],
+      "cited": [
+        "art-99"
+      ],
+      "citations_grounded": true,
+      "citation_correct": true,
+      "note_language_ok": true,
+      "cost_usd": 0.002207,
+      "latency_ms": 1737,
+      "answer": "For supplying incorrect, incomplete, or misleading information to notified bodies or national competent authorities, an administrative fine of up to EUR 7,500,000 or, if the offender is an undertaking, up to 1% of its total worldwide annual turnover for the preceding financial year, whichever is higher, applies (Article 99(5)).\n\nNote: This is not legal advice."
+    },
+    {
+      "id": "en-05",
+      "type": "in_scope",
+      "language": "en",
+      "retrieved": [
+        "annex-iii-1",
+        "annex-iii-4",
+        "art-5",
+        "art-5",
+        "art-86"
+      ],
+      "hit": true,
+      "refused": false,
+      "correct": true,
+      "missing_facts": [],
+      "cited": [
+        "art-5"
+      ],
+      "citations_grounded": true,
+      "citation_correct": true,
+      "note_language_ok": true,
+      "cost_usd": 0.002633,
+      "latency_ms": 1755,
+      "answer": "Emotion recognition at the workplace is prohibited under the EU AI Act. The use of AI systems to infer emotions of a natural person in the workplace is specifically prohibited, except where the system is intended for medical or safety reasons (Article 5(1)(f)). \n\nNote: This is not legal advice."
+    },
+    {
+      "id": "en-06",
+      "type": "in_scope",
+      "language": "en",
+      "retrieved": [
+        "art-19",
+        "art-16",
+        "art-21",
+        "art-26",
+        "art-12"
+      ],
+      "hit": true,
+      "refused": false,
+      "correct": true,
+      "missing_facts": [],
+      "cited": [
+        "art-26"
+      ],
+      "citations_grounded": true,
+      "citation_correct": true,
+      "note_language_ok": true,
+      "cost_usd": 0.001726,
+      "latency_ms": 1698,
+      "answer": "Deployers of high-risk AI systems must keep the automatically generated logs to the extent such logs are under their control for a period appropriate to the intended purpose of the system, but for at least six months, unless otherwise provided in applicable Union or national law, particularly in Union law on the protection of personal data (Article 26(6)).\n\nNote: This is not legal advice."
+    },
+    {
+      "id": "en-07",
+      "type": "in_scope",
+      "language": "en",
+      "retrieved": [
+        "art-73",
+        "art-73",
+        "art-55",
+        "art-20",
+        "art-12"
+      ],
+      "hit": true,
+      "refused": false,
+      "correct": true,
+      "missing_facts": [],
+      "cited": [
+        "art-3",
+        "art-73"
+      ],
+      "citations_grounded": true,
+      "citation_correct": true,
+      "note_language_ok": true,
+      "cost_usd": 0.00199,
+      "latency_ms": 2523,
+      "answer": "A provider must report a serious incident without undue delay and, in any event, not later than 15 days after becoming aware of the incident, unless specific circumstances apply (Article 73(2)).\n\nShorter deadlines apply in the following cases:\n- In the event of a widespread infringement or a serious incident as defined in Article 3, point (49)(b), the report must be made immediately and not later than two days (Article 73(3)).\n- In the event of the death of a person, the report must be made immediately after the provider suspects a causal link, but not later than 10 days after becoming aware of the incident (Article 73(4)).\n\nNote: This is not legal advice."
+    },
+    {
+      "id": "en-08",
+      "type": "in_scope",
+      "language": "en",
+      "retrieved": [
+        "art-73",
+        "art-73",
+        "art-55",
+        "annex-iii-5",
+        "art-66"
+      ],
+      "hit": true,
+      "refused": false,
+      "correct": true,
+      "missing_facts": [],
+      "cited": [
+        "art-73"
+      ],
+      "citations_grounded": true,
+      "citation_correct": true,
+      "note_language_ok": true,
+      "cost_usd": 0.001983,
+      "latency_ms": 1436,
+      "answer": "The report must be provided immediately after the provider or deployer establishes or suspects a causal relationship between the high-risk AI system and the serious incident, but not later than 10 days after becoming aware of the incident (Article 73(4)).  \n\nNote: This is not legal advice."
+    },
+    {
+      "id": "en-09",
+      "type": "in_scope",
+      "language": "en",
+      "retrieved": [
+        "art-57",
+        "art-111",
+        "art-62",
+        "art-62",
+        "art-58"
+      ],
+      "hit": true,
+      "refused": false,
+      "correct": true,
+      "missing_facts": [],
+      "cited": [
+        "art-57"
+      ],
+      "citations_grounded": true,
+      "citation_correct": true,
+      "note_language_ok": true,
+      "cost_usd": 0.002028,
+      "latency_ms": 1302,
+      "answer": "Each Member State must have an AI regulatory sandbox operational by 2 August 2027 (Article 57(1)).\n\nNote: This is not legal advice."
+    },
+    {
+      "id": "en-10",
+      "type": "in_scope",
+      "language": "en",
+      "retrieved": [
+        "art-61",
+        "art-60",
+        "annex-ix",
+        "art-76",
+        "art-60a"
+      ],
+      "hit": true,
+      "refused": false,
+      "correct": true,
+      "missing_facts": [],
+      "cited": [
+        "art-60"
+      ],
+      "citations_grounded": true,
+      "citation_correct": true,
+      "note_language_ok": true,
+      "cost_usd": 0.001815,
+      "latency_ms": 1627,
+      "answer": "Testing of a high-risk AI system in real world conditions may last no longer than necessary to achieve its objectives and in any case not longer than six months, which may be extended for an additional period of six months, subject to prior notification to the market surveillance authority with an explanation for the extension (Article 60(4)(f)). \n\nNote: This is not legal advice."
+    },
+    {
+      "id": "en-11",
+      "type": "in_scope",
+      "language": "en",
+      "retrieved": [
+        "art-51",
+        "art-51",
+        "annex-xiii",
+        "annex-xiii",
+        "art-15"
+      ],
+      "hit": true,
+      "refused": false,
+      "correct": true,
+      "missing_facts": [],
+      "cited": [
+        "art-51"
+      ],
+      "citations_grounded": true,
+      "citation_correct": true,
+      "note_language_ok": true,
+      "cost_usd": 0.001694,
+      "latency_ms": 1406,
+      "answer": "A general-purpose AI model is presumed to have high-impact capabilities when the cumulative amount of computation used for its training, measured in floating point operations, is greater than 10^25 (Article 51(2)).\n\nNote: This is not legal advice."
+    },
+    {
+      "id": "en-12",
+      "type": "in_scope",
+      "language": "en",
+      "retrieved": [
+        "art-2",
+        "art-6",
+        "art-3",
+        "art-75",
+        "art-74"
+      ],
+      "hit": true,
+      "refused": false,
+      "correct": true,
+      "missing_facts": [],
+      "cited": [
+        "art-2"
+      ],
+      "citations_grounded": true,
+      "citation_correct": true,
+      "note_language_ok": true,
+      "cost_usd": 0.003086,
+      "latency_ms": 2201,
+      "answer": "No, the AI Act does not apply to AI systems that are placed on the market, put into service, or used exclusively for military, defence, or national security purposes, regardless of the entity carrying out those activities (Article 2(3)). It also does not apply to AI systems not placed on the market or put into service in the Union, where the output is used exclusively for such purposes (Article 2(3)).\n\nNote: This is not legal advice."
+    },
+    {
+      "id": "en-13",
+      "type": "in_scope",
+      "language": "en",
+      "retrieved": [
+        "art-2",
+        "art-26",
+        "art-27",
+        "art-71",
+        "art-62"
+      ],
+      "hit": false,
+      "refused": true,
+      "correct": false,
+      "missing_facts": [
+        "under its authority",
+        "personal non-professional"
+      ],
+      "cited": [],
+      "citations_grounded": null,
+      "citation_correct": false,
+      "note_language_ok": true,
+      "cost_usd": 0.002042,
+      "latency_ms": 1325,
+      "answer": "The retrieved text of the AI Act does not cover this question.\n\nNote: This is not legal advice."
+    },
+    {
+      "id": "en-14",
+      "type": "in_scope",
+      "language": "en",
+      "retrieved": [
+        "art-50",
+        "art-53",
+        "art-13",
+        "art-16",
+        "annex-xii"
+      ],
+      "hit": true,
+      "refused": false,
+      "correct": true,
+      "missing_facts": [],
+      "cited": [
+        "art-50"
+      ],
+      "citations_grounded": true,
+      "citation_correct": true,
+      "note_language_ok": true,
+      "cost_usd": 0.001805,
+      "latency_ms": 1639,
+      "answer": "Providers of chatbots that are intended to interact directly with natural persons must ensure that users are informed they are interacting with an AI system, unless this is already obvious to a reasonably well-informed, observant, and circumspect person, considering the context and circumstances of use (Article 50(1)).\n\nNote: This is not legal advice."
+    },
+    {
+      "id": "en-15",
+      "type": "in_scope",
+      "language": "en",
+      "retrieved": [
+        "art-50",
+        "art-50",
+        "art-5",
+        "art-10",
+        "art-55"
+      ],
+      "hit": true,
+      "refused": false,
+      "correct": true,
+      "missing_facts": [],
+      "cited": [
+        "art-50"
+      ],
+      "citations_grounded": true,
+      "citation_correct": true,
+      "note_language_ok": true,
+      "cost_usd": 0.002564,
+      "latency_ms": 2239,
+      "answer": "Yes, deep fakes must be labelled. Deployers of an AI system that generates or manipulates image, audio or video content constituting a deep fake are required to disclose that the content has been artificially generated or manipulated (Article 50(4)). This obligation does not apply if the use is authorised by law to detect, prevent, investigate or prosecute criminal offences. If the content is part of an evidently artistic, creative, satirical, fictional or analogous work, the disclosure must be made in a way that does not impair the enjoyment of the work (Article 50(4)).\n\nNote: This is not legal advice."
+    },
+    {
+      "id": "en-16",
+      "type": "in_scope",
+      "language": "en",
+      "retrieved": [
+        "annex-iii-4",
+        "art-6",
+        "art-6",
+        "annex-iii-1",
+        "annex-iii-3"
+      ],
+      "hit": true,
+      "refused": false,
+      "correct": true,
+      "missing_facts": [],
+      "cited": [
+        "annex-iii"
+      ],
+      "citations_grounded": true,
+      "citation_correct": true,
+      "note_language_ok": true,
+      "cost_usd": 0.00179,
+      "latency_ms": 1501,
+      "answer": "Yes, an AI system that screens job applications is considered high-risk. Such systems are explicitly listed under Annex III, point 4(a), as AI systems intended to be used for recruitment or selection, including the analysis and filtering of job applications (Anhang III Nummer 4 Buchstabe a).\n\nNote: This is not legal advice."
+    },
+    {
+      "id": "en-17",
+      "type": "in_scope",
+      "language": "en",
+      "retrieved": [
+        "art-6",
+        "art-6",
+        "art-80",
+        "art-80",
+        "art-49"
+      ],
+      "hit": true,
+      "refused": false,
+      "correct": true,
+      "missing_facts": [],
+      "cited": [
+        "annex-iii",
+        "art-6"
+      ],
+      "citations_grounded": true,
+      "citation_correct": true,
+      "note_language_ok": true,
+      "cost_usd": 0.002303,
+      "latency_ms": 3080,
+      "answer": "An AI system listed in Annex III is not considered high-risk if it does not pose a significant risk of harm to the health, safety, or fundamental rights of natural persons, including by not materially influencing the outcome of decision-making (Article 6(3)). This applies if any of the following conditions is fulfilled:\n\n(a) the AI system is intended to perform a narrow procedural task;  \n(b) the AI system is intended to improve the result of a previously completed human activity;  \n(c) the AI system is intended to detect decision-making patterns or deviations from prior decision-making patterns and is not meant to replace or influence the previously completed human assessment without proper human review; or  \n(d) the AI system is intended to perform a preparatory task to an assessment relevant for the purposes of the use cases listed in Annex III (Article 6(3)).\n\nHowever, an AI system referred to in Annex III shall always be considered high-risk if it performs profiling of natural persons, regardless of the above conditions (Article 6(3)).\n\nNote: This is not legal advice."
+    },
+    {
+      "id": "en-18",
+      "type": "in_scope",
+      "language": "en",
+      "retrieved": [
+        "art-4",
+        "art-62",
+        "art-13",
+        "art-16",
+        "art-72"
+      ],
+      "hit": true,
+      "refused": false,
+      "correct": true,
+      "missing_facts": [],
+      "cited": [
+        "art-4"
+      ],
+      "citations_grounded": true,
+      "citation_correct": true,
+      "note_language_ok": true,
+      "cost_usd": 0.001646,
+      "latency_ms": 2226,
+      "answer": "The AI literacy obligation requires providers and deployers of AI systems to take measures to support the development of AI literacy of their staff and other persons dealing with the operation and use of AI systems on their behalf. This should take into account the technical knowledge, experience, education, and training of those persons, as well as the context in which the AI systems are to be used and the persons or groups on whom the systems are to be used. However, this obligation does not require providers or deployers to guarantee any specific level of AI literacy of any individual (Article 4(1)).\n\nNote: This is not legal advice."
+    },
+    {
+      "id": "en-19",
+      "type": "in_scope",
+      "language": "en",
+      "retrieved": [
+        "art-86",
+        "art-13",
+        "art-14",
+        "art-26",
+        "annex-iii-4"
+      ],
+      "hit": true,
+      "refused": false,
+      "correct": true,
+      "missing_facts": [],
+      "cited": [
+        "annex-iii",
+        "art-86"
+      ],
+      "citations_grounded": true,
+      "citation_correct": true,
+      "note_language_ok": true,
+      "cost_usd": 0.001904,
+      "latency_ms": 2398,
+      "answer": "Yes, affected persons have a right to an explanation of decisions based on high-risk AI systems listed in Annex III, except for those under point 2 thereof, if the decision produces legal effects or significantly affects them in a way they consider to have an adverse impact on their health, safety, or fundamental rights. They have the right to obtain clear and meaningful explanations from the deployer regarding the role of the AI system in the decision and the main elements of the decision (Article 86(1)).\n\nThis right does not apply where exceptions or restrictions follow from Union or national law (Article 86(2)), and it only applies to the extent that such a right is not already provided under other Union law (Article 86(3)).\n\nNote: This is not legal advice."
+    },
+    {
+      "id": "en-20",
+      "type": "in_scope",
+      "language": "en",
+      "retrieved": [
+        "art-111",
+        "art-111",
+        "annex-x-6",
+        "annex-x-6",
+        "annex-x-4"
+      ],
+      "hit": true,
+      "refused": false,
+      "correct": true,
+      "missing_facts": [],
+      "cited": [
+        "art-111"
+      ],
+      "citations_grounded": true,
+      "citation_correct": true,
+      "note_language_ok": true,
+      "cost_usd": 0.001597,
+      "latency_ms": 1503,
+      "answer": "Large-scale IT systems that have been placed on the market or put into service before 2 August 2027 must be brought into compliance with the AI Act by 31 December 2030 (Article 111(1)).\n\nNote: This is not legal advice."
+    },
+    {
+      "id": "en-21",
+      "type": "in_scope",
+      "language": "en",
+      "retrieved": [
+        "art-101",
+        "art-99",
+        "art-55",
+        "art-92",
+        "art-91"
+      ],
+      "hit": true,
+      "refused": false,
+      "correct": true,
+      "missing_facts": [],
+      "cited": [
+        "art-101"
+      ],
+      "citations_grounded": true,
+      "citation_correct": true,
+      "note_language_ok": true,
+      "cost_usd": 0.001637,
+      "latency_ms": 1744,
+      "answer": "The maximum fine for providers of general-purpose AI models is 3% of their annual total worldwide turnover in the preceding financial year or EUR 15,000,000, whichever is higher, for intentional or negligent infringements of the Regulation or related obligations (Article 101(1)). \n\nNote: This is not legal advice."
+    },
+    {
+      "id": "en-22",
+      "type": "in_scope",
+      "language": "en",
+      "retrieved": [
+        "annex-iii-1",
+        "art-26",
+        "art-14",
+        "annex-xiv",
+        "art-43"
+      ],
+      "hit": true,
+      "refused": false,
+      "correct": true,
+      "missing_facts": [],
+      "cited": [
+        "annex-iii",
+        "art-14"
+      ],
+      "citations_grounded": true,
+      "citation_correct": true,
+      "note_language_ok": true,
+      "cost_usd": 0.002433,
+      "latency_ms": 2092,
+      "answer": "For remote biometric identification systems listed in Annex III, point 1(a), the identification result must be verified and confirmed by at least two natural persons who have the necessary competence, training, and authority (Article 14(5)).\n\nThis requirement does not apply if the system is used for law enforcement, migration, border control, or asylum purposes and applying this requirement would be disproportionate under Union or national law (Article 14(5)).\n\nNote: This is not legal advice."
+    },
+    {
+      "id": "de-01",
+      "type": "in_scope",
+      "language": "de",
+      "retrieved": [
+        "art-113",
+        "art-113",
+        "annex-iii-5",
+        "annex-iii-1",
+        "annex-iii-2"
+      ],
+      "hit": true,
+      "refused": false,
+      "correct": true,
+      "missing_facts": [],
+      "cited": [
+        "annex-iii",
+        "art-113"
+      ],
+      "citations_grounded": true,
+      "citation_correct": true,
+      "note_language_ok": true,
+      "cost_usd": 0.00165,
+      "latency_ms": 1393,
+      "answer": "Die Pflichten für Hochrisiko-KI-Systeme nach Anhang III gelten ab dem 2. Dezember 2027 (Artikel 113 Buchstabe c Ziffer i).\n\nHinweis: Dies ist keine Rechtsberatung."
+    },
+    {
+      "id": "de-02",
+      "type": "in_scope",
+      "language": "de",
+      "retrieved": [
+        "art-113",
+        "art-16",
+        "art-23",
+        "art-8",
+        "art-60"
+      ],
+      "hit": true,
+      "refused": false,
+      "correct": true,
+      "missing_facts": [],
+      "cited": [
+        "annex-i",
+        "art-113"
+      ],
+      "citations_grounded": true,
+      "citation_correct": true,
+      "note_language_ok": true,
+      "cost_usd": 0.002329,
+      "latency_ms": 1570,
+      "answer": "Die Pflichten für Hochrisiko-KI-Systeme nach Anhang I gelten ab dem 2. August 2028 (Artikel 113 Buchstabe c) Ziffer ii).\n\nHinweis: Dies ist keine Rechtsberatung."
+    },
+    {
+      "id": "de-03",
+      "type": "in_scope",
+      "language": "de",
+      "retrieved": [
+        "art-5",
+        "art-1",
+        "art-96",
+        "art-81",
+        "art-112"
+      ],
+      "hit": true,
+      "refused": false,
+      "correct": true,
+      "missing_facts": [],
+      "cited": [
+        "art-5"
+      ],
+      "citations_grounded": true,
+      "citation_correct": true,
+      "note_language_ok": true,
+      "cost_usd": 0.003648,
+      "latency_ms": 8037,
+      "answer": "Gemäß Artikel 5 des EU-KI-Rechtsakts sind folgende KI-Praktiken verboten:\n\na) KI-Systeme, die unterschwellige Beeinflussung oder absichtlich manipulative bzw. täuschende Techniken einsetzen, um das Verhalten von Personen wesentlich zu verändern und ihnen erheblichen Schaden zuzufügen (Artikel 5(1)(a)).\n\nb) KI-Systeme, die aufgrund von Alter, Behinderung oder sozialer/wirtschaftlicher Situation bestehende Vulnerabilitäten ausnutzen, um das Verhalten von Personen zu beeinflussen und ihnen oder anderen erheblichen Schaden zuzufügen (Artikel 5(1)(b)).\n\nba) KI-Systeme, die intime Körperteile oder an sexuellen Handlungen beteiligte bestimmbare Personen darstellen, ohne dass die betroffene Person ausdrücklich, freiwillig und informiert zugestimmt hat (Artikel 5(1)(ba)).\n\nbb) KI-Systeme, die Material oder Darbietungen im Sinne der Richtlinie 2011/93/EU erzeugen oder manipulieren, es sei denn, dies ist nach nationalem Recht gerechtfertigt (Artikel 5(1)(bb)).\n\nc) KI-Systeme, die Personen aufgrund ihres sozialen Verhaltens bewerten oder einteilen und dadurch ungerechtfertigt benachteiligen (Artikel 5(1)(c)).\n\nd) KI-Systeme, die ausschließlich auf Basis von Profiling das Risiko einer Straftat vorhersagen (Artikel 5(1)(d)).\n\ne) KI-Systeme, die durch ungezieltes Auslesen von Gesichtsbildern aus dem Internet oder Überwachungsaufnahmen Gesichtserkennungsdatenbanken erstellen oder erweitern (Artikel 5(1)(e)).\n\nf) KI-Systeme zur Ableitung von Emotionen am Arbeitsplatz oder in Bildungseinrichtungen, es sei denn, dies dient medizinischen oder Sicherheitszwecken (Artikel 5(1)(f)).\n\ng) KI-Systeme zur biometrischen Kategorisierung, um Rasse, politische Einstellungen, Gewerkschaftszugehörigkeit, religiöse Überzeugungen, Sexualleben oder sexuelle Ausrichtung abzuleiten (Artikel 5(1)(g)).\n\nh) Die Verwendung biometrischer Echtzeit-Fernidentifizierungssysteme in öffentlich zugänglichen Räumen zu Strafverfolgungszwecken, außer in eng begrenzten, dringenden Fällen wie der Suche nach Entführungsopfern, Abwehr unmittelbarer Gefahren oder Aufklärung schwerer Straftaten (Artikel 5(1)(h)).\n\nHinweis: Dies ist keine Rechtsberatung."
+    },
+    {
+      "id": "de-04",
+      "type": "in_scope",
+      "language": "de",
+      "retrieved": [
+        "art-99",
+        "art-5",
+        "art-100",
+        "art-96",
+        "art-81"
+      ],
+      "hit": true,
+      "refused": false,
+      "correct": true,
+      "missing_facts": [],
+      "cited": [
+        "art-5",
+        "art-99"
+      ],
+      "citations_grounded": true,
+      "citation_correct": true,
+      "note_language_ok": true,
+      "cost_usd": 0.003303,
+      "latency_ms": 2316,
+      "answer": "Die Höchststrafe bei Missachtung der in Artikel 5 genannten verbotenen KI-Praktiken beträgt 35.000.000 EUR oder – im Falle von Unternehmen – bis zu 7 % des gesamten weltweiten Jahresumsatzes des vorangegangenen Geschäftsjahres, je nachdem, welcher Betrag höher ist (Artikel 99(3)).\n\nHinweis: Dies ist keine Rechtsberatung."
+    },
+    {
+      "id": "de-05",
+      "type": "in_scope",
+      "language": "de",
+      "retrieved": [
+        "annex-iii-1",
+        "annex-iii-4",
+        "art-26",
+        "art-14",
+        "art-86"
+      ],
+      "hit": false,
+      "refused": false,
+      "correct": false,
+      "missing_facts": [
+        "medizinisch"
+      ],
+      "cited": [
+        "annex-iii",
+        "art-14",
+        "art-26",
+        "art-86"
+      ],
+      "citations_grounded": true,
+      "citation_correct": false,
+      "note_language_ok": true,
+      "cost_usd": 0.002391,
+      "latency_ms": 2744,
+      "answer": "Ja, Emotionserkennung am Arbeitsplatz fällt unter die Kategorie der Hochrisiko-KI-Systeme gemäß Anhang III Nummer 1 Buchstabe c und ist daher zulässig, sofern die Anforderungen der KI-Verordnung erfüllt werden. Da der Einsatz im Bereich Beschäftigung erfolgt, gelten insbesondere die Pflichten aus Artikel 26, wie die Information der Arbeitnehmervertreter und betroffenen Arbeitnehmer vor der Inbetriebnahme (Artikel 26 Absatz 7), sowie die Anforderungen an die menschliche Aufsicht (Artikel 14) und gegebenenfalls das Recht auf Erläuterung (Artikel 86).\n\nHinweis: Dies ist keine Rechtsberatung."
+    },
+    {
+      "id": "de-06",
+      "type": "in_scope",
+      "language": "de",
+      "retrieved": [
+        "art-19",
+        "art-19",
+        "art-26",
+        "art-12",
+        "art-16"
+      ],
+      "hit": true,
+      "refused": false,
+      "correct": true,
+      "missing_facts": [],
+      "cited": [
+        "art-26"
+      ],
+      "citations_grounded": true,
+      "citation_correct": true,
+      "note_language_ok": false,
+      "cost_usd": 0.002265,
+      "latency_ms": 2968,
+      "answer": "Betreiber von Hochrisiko-KI-Systemen müssen die von ihrem System automatisch erzeugten Protokolle, soweit diese ihrer Kontrolle unterliegen, für einen der Zweckbestimmung angemessenen Zeitraum von mindestens sechs Monaten aufbewahren, sofern nicht das geltende Unionsrecht, insbesondere im Bereich des Schutzes personenbezogener Daten, oder das nationale Recht etwas anderes vorsieht (Artikel 26(6)).\n\nFür Betreiber, die Finanzinstitute sind und unter Unionsrecht über Finanzdienstleistungen fallen, gelten die Protokolle als Teil der gemäß dem einschlägigen Finanzdienstleistungsrecht aufzubewahrenden Dokumentation (Artikel 26(6)).\n\nNote: This is not legal advice."
+    },
+    {
+      "id": "de-07",
+      "type": "in_scope",
+      "language": "de",
+      "retrieved": [
+        "art-73",
+        "art-73",
+        "art-20",
+        "art-20",
+        "art-55"
+      ],
+      "hit": true,
+      "refused": false,
+      "correct": true,
+      "missing_facts": [],
+      "cited": [
+        "art-73"
+      ],
+      "citations_grounded": true,
+      "citation_correct": true,
+      "note_language_ok": true,
+      "cost_usd": 0.002257,
+      "latency_ms": 2990,
+      "answer": "Ein Anbieter muss einen schwerwiegenden Vorfall unverzüglich melden, nachdem er den kausalen Zusammenhang zwischen dem KI-System und dem Vorfall oder die naheliegende Wahrscheinlichkeit eines solchen Zusammenhangs festgestellt hat, spätestens jedoch 15 Tage nach Kenntniserlangung des Vorfalls (Artikel 73(2)). \n\nBei einem weitverbreiteten Verstoß oder einem schwerwiegenden Vorfall im Sinne des Artikels 3 Nummer 49 Buchstabe b beträgt die Frist höchstens zwei Tage (Artikel 73(3)). \n\nIm Falle des Todes einer Person muss die Meldung unverzüglich erfolgen, spätestens jedoch zehn Tage nach Kenntniserlangung (Artikel 73(4)).\n\nHinweis: Dies ist keine Rechtsberatung."
+    },
+    {
+      "id": "de-08",
+      "type": "in_scope",
+      "language": "de",
+      "retrieved": [
+        "art-73",
+        "art-73",
+        "art-76",
+        "art-55",
+        "art-72"
+      ],
+      "hit": true,
+      "refused": false,
+      "correct": true,
+      "missing_facts": [],
+      "cited": [
+        "art-73"
+      ],
+      "citations_grounded": true,
+      "citation_correct": true,
+      "note_language_ok": true,
+      "cost_usd": 0.00236,
+      "latency_ms": 2163,
+      "answer": "Im Falle des Todes einer Person gilt eine Meldefrist von spätestens 10 Tagen nach dem Zeitpunkt, zu dem der Anbieter oder der Betreiber Kenntnis vom schwerwiegenden Vorfall erlangt hat. Die Meldung muss unverzüglich erfolgen, sobald ein kausaler Zusammenhang zwischen dem Hochrisiko-KI-System und dem Vorfall festgestellt oder vermutet wird (Artikel 73 Absatz 4).\n\nHinweis: Dies ist keine Rechtsberatung."
+    },
+    {
+      "id": "de-09",
+      "type": "in_scope",
+      "language": "de",
+      "retrieved": [
+        "art-57",
+        "art-58",
+        "art-62",
+        "art-76",
+        "art-60a"
+      ],
+      "hit": true,
+      "refused": false,
+      "correct": true,
+      "missing_facts": [],
+      "cited": [
+        "art-57"
+      ],
+      "citations_grounded": true,
+      "citation_correct": true,
+      "note_language_ok": true,
+      "cost_usd": 0.003015,
+      "latency_ms": 1732,
+      "answer": "Jeder Mitgliedstaat muss sicherstellen, dass sein KI-Reallabor bis zum 2. August 2027 einsatzbereit ist (Artikel 57(1)).\n\nHinweis: Dies ist keine Rechtsberatung."
+    },
+    {
+      "id": "de-10",
+      "type": "in_scope",
+      "language": "de",
+      "retrieved": [
+        "art-61",
+        "art-61",
+        "art-60",
+        "art-60",
+        "annex-ix"
+      ],
+      "hit": true,
+      "refused": false,
+      "correct": true,
+      "missing_facts": [],
+      "cited": [
+        "art-60"
+      ],
+      "citations_grounded": true,
+      "citation_correct": true,
+      "note_language_ok": true,
+      "cost_usd": 0.002318,
+      "latency_ms": 2191,
+      "answer": "Ein Test von Hochrisiko-KI-Systemen unter Realbedingungen darf nicht länger als zur Erfüllung seiner Zielsetzungen nötig dauern und in keinem Fall länger als sechs Monate. Dieser Zeitraum kann um weitere sechs Monate verlängert werden, sofern der Anbieter oder zukünftige Anbieter die Marktüberwachungsbehörde vorab informiert und die Notwendigkeit der Verlängerung erläutert (Artikel 60 Absatz 4 Buchstabe f).\n\nHinweis: Dies ist keine Rechtsberatung."
+    },
+    {
+      "id": "de-11",
+      "type": "in_scope",
+      "language": "de",
+      "retrieved": [
+        "art-50",
+        "art-50",
+        "art-14",
+        "art-55",
+        "art-52"
+      ],
+      "hit": true,
+      "refused": false,
+      "correct": true,
+      "missing_facts": [],
+      "cited": [
+        "art-50"
+      ],
+      "citations_grounded": true,
+      "citation_correct": true,
+      "note_language_ok": true,
+      "cost_usd": 0.002598,
+      "latency_ms": 2816,
+      "answer": "Ja, Betreiber eines KI-Systems, das Bild-, Ton- oder Videoinhalte erzeugt oder manipuliert, die ein Deepfake sind, müssen offenlegen, dass die Inhalte künstlich erzeugt oder manipuliert wurden (Artikel 50 Absatz 4). Diese Pflicht gilt nicht, wenn die Verwendung gesetzlich zur Aufdeckung, Verhütung, Ermittlung oder Verfolgung von Straftaten zugelassen ist. Bei offensichtlich künstlerischen, kreativen, satirischen oder fiktionalen Werken beschränkt sich die Offenlegung darauf, das Vorhandensein solcher Inhalte in geeigneter Weise kenntlich zu machen, ohne die Darstellung oder den Genuss zu beeinträchtigen.\n\nHinweis: Dies ist keine Rechtsberatung."
+    },
+    {
+      "id": "de-12",
+      "type": "in_scope",
+      "language": "de",
+      "retrieved": [
+        "art-50",
+        "art-5",
+        "art-13",
+        "art-95",
+        "art-79"
+      ],
+      "hit": true,
+      "refused": false,
+      "correct": true,
+      "missing_facts": [],
+      "cited": [
+        "art-50"
+      ],
+      "citations_grounded": true,
+      "citation_correct": true,
+      "note_language_ok": true,
+      "cost_usd": 0.003442,
+      "latency_ms": 2254,
+      "answer": "Ja, ein Chatbot muss offenlegen, dass Nutzer mit einer KI sprechen, es sei denn, dies ist aus Sicht einer angemessen informierten, aufmerksamen und verständigen Person aufgrund der Umstände und des Kontexts der Nutzung offensichtlich. Diese Pflicht gilt für KI-Systeme, die für die direkte Interaktion mit natürlichen Personen bestimmt sind (Artikel 50(1)).\n\nHinweis: Dies ist keine Rechtsberatung."
+    },
+    {
+      "id": "de-13",
+      "type": "in_scope",
+      "language": "de",
+      "retrieved": [
+        "art-6",
+        "art-2",
+        "art-25",
+        "art-75",
+        "art-111"
+      ],
+      "hit": true,
+      "refused": false,
+      "correct": true,
+      "missing_facts": [],
+      "cited": [
+        "art-2"
+      ],
+      "citations_grounded": true,
+      "citation_correct": true,
+      "note_language_ok": true,
+      "cost_usd": 0.003035,
+      "latency_ms": 2242,
+      "answer": "Nein, die KI-Verordnung gilt nicht für KI-Systeme, die ausschließlich für militärische Zwecke, Verteidigungszwecke oder Zwecke der nationalen Sicherheit in Verkehr gebracht, in Betrieb genommen oder verwendet werden (Artikel 2(3)).\n\nHinweis: Dies ist keine Rechtsberatung."
+    },
+    {
+      "id": "de-14",
+      "type": "in_scope",
+      "language": "de",
+      "retrieved": [
+        "art-26",
+        "art-27",
+        "art-25",
+        "art-20",
+        "art-2"
+      ],
+      "hit": false,
+      "refused": true,
+      "correct": false,
+      "missing_facts": [
+        "in eigener Verantwortung"
+      ],
+      "cited": [],
+      "citations_grounded": null,
+      "citation_correct": false,
+      "note_language_ok": true,
+      "cost_usd": 0.002983,
+      "latency_ms": 1730,
+      "answer": "Der abgerufene Text der KI-Verordnung deckt diese Frage nicht ab.  \nHinweis: Dies ist keine Rechtsberatung."
+    },
+    {
+      "id": "de-15",
+      "type": "in_scope",
+      "language": "de",
+      "retrieved": [
+        "annex-iii-4",
+        "annex-iii-3",
+        "annex-iii-5",
+        "annex-iii-6",
+        "annex-iii-7"
+      ],
+      "hit": true,
+      "refused": false,
+      "correct": true,
+      "missing_facts": [],
+      "cited": [
+        "annex-iii"
+      ],
+      "citations_grounded": true,
+      "citation_correct": true,
+      "note_language_ok": true,
+      "cost_usd": 0.00175,
+      "latency_ms": 1468,
+      "answer": "Ja, eine KI zur Auswahl von Bewerbern ist ein Hochrisiko-KI-System gemäß Anhang III Nummer 4 Buchstabe a.  \nHinweis: Dies ist keine Rechtsberatung."
+    },
+    {
+      "id": "de-16",
+      "type": "in_scope",
+      "language": "de",
+      "retrieved": [
+        "annex-iii-1",
+        "annex-iii-2",
+        "art-75",
+        "art-49",
+        "art-6"
+      ],
+      "hit": true,
+      "refused": false,
+      "correct": true,
+      "missing_facts": [],
+      "cited": [
+        "annex-iii",
+        "art-6"
+      ],
+      "citations_grounded": true,
+      "citation_correct": true,
+      "note_language_ok": true,
+      "cost_usd": 0.002703,
+      "latency_ms": 4381,
+      "answer": "Ein in Anhang III genanntes KI-System gilt nicht als hochriskant, wenn es kein erhebliches Risiko der Beeinträchtigung in Bezug auf die Gesundheit, Sicherheit oder Grundrechte natürlicher Personen birgt, insbesondere wenn es das Ergebnis der Entscheidungsfindung nicht wesentlich beeinflusst. Dies gilt, wenn mindestens eine der folgenden Bedingungen erfüllt ist:\n\na) das KI-System ist dazu bestimmt, eine eng gefasste Verfahrensaufgabe durchzuführen;  \nb) das KI-System ist dazu bestimmt, das Ergebnis einer zuvor abgeschlossenen menschlichen Tätigkeit zu verbessern;  \nc) das KI-System ist dazu bestimmt, Entscheidungsmuster oder Abweichungen von früheren Entscheidungsmustern zu erkennen, und ist nicht dazu gedacht, die zuvor abgeschlossene menschliche Bewertung ohne eine angemessene menschliche Überprüfung zu ersetzen oder zu beeinflussen; oder  \nd) das KI-System ist dazu bestimmt, eine vorbereitende Aufgabe für eine Bewertung durchzuführen, die für die Zwecke der in Anhang III aufgeführten Anwendungsfälle relevant ist.\n\nUngeachtet dessen gilt ein in Anhang III aufgeführtes KI-System immer als hochriskant, wenn es ein Profiling natürlicher Personen vornimmt (Artikel 6(3)).\n\nHinweis: Dies ist keine Rechtsberatung."
+    },
+    {
+      "id": "de-17",
+      "type": "in_scope",
+      "language": "de",
+      "retrieved": [
+        "art-4",
+        "art-26",
+        "art-13",
+        "art-16",
+        "art-75"
+      ],
+      "hit": true,
+      "refused": false,
+      "correct": true,
+      "missing_facts": [],
+      "cited": [
+        "art-4"
+      ],
+      "citations_grounded": true,
+      "citation_correct": true,
+      "note_language_ok": false,
+      "cost_usd": 0.003016,
+      "latency_ms": 2906,
+      "answer": "Die Pflicht zur KI-Kompetenz verlangt von Anbietern und Betreibern von KI-Systemen, Maßnahmen zu ergreifen, um die Entwicklung der KI-Kompetenz ihres Personals und anderer Personen, die in ihrem Auftrag mit dem Betrieb und der Nutzung von KI-Systemen befasst sind, zu unterstützen. Dabei sind technische Kenntnisse, Erfahrung, Aus- und Fortbildung sowie der Einsatzkontext und die betroffenen Personen oder Personengruppen zu berücksichtigen. Diese Verpflichtung schließt jedoch nicht ein, ein bestimmtes Niveau an KI-Kompetenz zu garantieren (Artikel 4(1)).\n\nNote: This is not legal advice."
+    },
+    {
+      "id": "de-18",
+      "type": "in_scope",
+      "language": "de",
+      "retrieved": [
+        "art-101",
+        "art-99",
+        "art-91",
+        "art-92",
+        "art-93"
+      ],
+      "hit": true,
+      "refused": false,
+      "correct": true,
+      "missing_facts": [],
+      "cited": [
+        "art-101",
+        "art-91",
+        "art-92",
+        "art-93"
+      ],
+      "citations_grounded": true,
+      "citation_correct": true,
+      "note_language_ok": true,
+      "cost_usd": 0.002476,
+      "latency_ms": 3005,
+      "answer": "Anbietern von KI-Modellen mit allgemeinem Verwendungszweck drohen Geldbußen von bis zu 3 % ihres gesamten weltweiten Jahresumsatzes im vorangegangenen Geschäftsjahr oder 15.000.000 EUR, je nachdem, welcher Betrag höher ist, wenn sie vorsätzlich oder fahrlässig gegen bestimmte Pflichten verstoßen. Dazu gehören Verstöße gegen die Bestimmungen der Verordnung, die Nichtbereitstellung oder die Bereitstellung falscher, unvollständiger oder irreführender Informationen gemäß Artikel 91, die Nichtbefolgung einer Aufforderung zu Maßnahmen gemäß Artikel 93 oder die Nichtgewährung des Zugangs zum Modell für eine Bewertung gemäß Artikel 92 (Artikel 101(1)).\n\nHinweis: Dies ist keine Rechtsberatung."
+    },
+    {
+      "id": "de-19",
+      "type": "in_scope",
+      "language": "de",
+      "retrieved": [
+        "art-27",
+        "art-27",
+        "annex-iii-5",
+        "annex-iii-1",
+        "annex-iii-6"
+      ],
+      "hit": true,
+      "refused": false,
+      "correct": true,
+      "missing_facts": [],
+      "cited": [
+        "annex-iii",
+        "art-27"
+      ],
+      "citations_grounded": true,
+      "citation_correct": true,
+      "note_language_ok": true,
+      "cost_usd": 0.002012,
+      "latency_ms": 2249,
+      "answer": "Betreiber, bei denen es sich um Einrichtungen des öffentlichen Rechts oder private Einrichtungen, die öffentliche Dienste erbringen, handelt, sowie Betreiber von Hochrisiko-KI-Systemen gemäß Anhang III Nummer 5 Buchstaben b und c, müssen vor dem Einsatz eines Hochrisiko-KI-Systems eine Grundrechte-Folgenabschätzung durchführen. Ausgenommen sind Hochrisiko-KI-Systeme, die im Bereich gemäß Anhang III Nummer 2 verwendet werden sollen (Artikel 27(1)).\n\nHinweis: Dies ist keine Rechtsberatung."
+    },
+    {
+      "id": "de-20",
+      "type": "in_scope",
+      "language": "de",
+      "retrieved": [
+        "art-86",
+        "art-86",
+        "annex-iii-5",
+        "annex-iii-8",
+        "art-27"
+      ],
+      "hit": true,
+      "refused": false,
+      "correct": true,
+      "missing_facts": [],
+      "cited": [
+        "annex-iii",
+        "art-86"
+      ],
+      "citations_grounded": true,
+      "citation_correct": true,
+      "note_language_ok": true,
+      "cost_usd": 0.002027,
+      "latency_ms": 2830,
+      "answer": "Ja, Betroffene haben ein Recht auf Erläuterung von Entscheidungen, die auf der Ausgabe eines in Anhang III aufgeführten Hochrisiko-KI-Systems beruhen, sofern diese Entscheidungen rechtliche Wirkungen haben oder die betroffene Person erheblich beeinträchtigen, insbesondere wenn sie nach ihrer Ansicht Gesundheit, Sicherheit oder Grundrechte betreffen. Dies gilt jedoch nicht für Systeme gemäß Anhang III Nummer 2 und nur, soweit keine Ausnahmen im Unions- oder nationalen Recht bestehen (Artikel 86 Absatz 1 und 2). \n\nDas Recht gilt nur, soweit es nicht bereits anderweitig im Unionsrecht geregelt ist (Artikel 86 Absatz 3).\n\nHinweis: Dies ist keine Rechtsberatung."
+    },
+    {
+      "id": "x-01",
+      "type": "cross_language",
+      "language": "de",
+      "retrieved": [
+        "art-113",
+        "art-16",
+        "art-49",
+        "art-26",
+        "art-8"
+      ],
+      "hit": true,
+      "refused": false,
+      "correct": true,
+      "missing_facts": [],
+      "cited": [
+        "annex-iii",
+        "art-113"
+      ],
+      "citations_grounded": true,
+      "citation_correct": true,
+      "note_language_ok": true,
+      "cost_usd": 0.001665,
+      "latency_ms": 1409,
+      "answer": "Die Pflichten für Hochrisiko-KI-Systeme nach Anhang III gelten ab 2. Dezember 2027 (Artikel 113 Buchstabe c Ziffer i).\n\nHinweis: Dies ist keine Rechtsberatung."
+    },
+    {
+      "id": "x-02",
+      "type": "cross_language",
+      "language": "de",
+      "retrieved": [
+        "art-5",
+        "art-60",
+        "annex-ii",
+        "art-50",
+        "annex-iii-8"
+      ],
+      "hit": true,
+      "refused": false,
+      "correct": true,
+      "missing_facts": [],
+      "cited": [
+        "annex-ii",
+        "art-2",
+        "art-5"
+      ],
+      "citations_grounded": true,
+      "citation_correct": true,
+      "note_language_ok": true,
+      "cost_usd": 0.002717,
+      "latency_ms": 8100,
+      "answer": "Verbotene KI-Praktiken gemäß Artikel 5(1) sind:\n\n- Die Verwendung von KI-Systemen, die unterbewusste, manipulative oder täuschende Techniken einsetzen, um das Verhalten von Personen erheblich zu beeinträchtigen und ihnen oder anderen erheblichen Schaden zuzufügen (Artikel 5(1)(a)).\n- Die Ausnutzung von Verwundbarkeiten von Personen (z. B. aufgrund von Alter, Behinderung oder sozialer Lage), um ihr Verhalten zu beeinflussen und erheblichen Schaden zu verursachen (Artikel 5(1)(b)).\n- Die Erstellung oder Manipulation realistischer Bilder, Videos oder Audiodaten mit intimen Körperteilen oder sexuell expliziten Szenen einer identifizierbaren Person ohne deren ausdrückliche, informierte Zustimmung (Artikel 5(1)(ba)).\n- Die Erstellung oder Manipulation von Materialien im Sinne von Artikel 2 Buchstaben (c) und (e) der Richtlinie 2011/93/EU, sofern keine „ohne Recht“-Verteidigung nach nationalem Recht greift (Artikel 5(1)(bb)).\n- Die Bewertung oder Klassifizierung von Personen über einen längeren Zeitraum basierend auf sozialem Verhalten oder persönlichen Merkmalen, die zu ungerechtfertigten oder unverhältnismäßigen Nachteilen führt („Social Scoring“) (Artikel 5(1)(c)).\n- Die Verwendung von KI-Systemen zur Risikobewertung, um die Begehung einer Straftat allein auf Grundlage von Profiling oder Persönlichkeitsmerkmalen vorherzusagen (Artikel 5(1)(d)).\n- Die Erstellung oder Erweiterung von Gesichtserkennungsdatenbanken durch ungezieltes Scraping von Gesichtsbildern aus dem Internet oder von CCTV-Material (Artikel 5(1)(e)).\n- Die Emotionserkennung in Arbeitsplätzen und Bildungseinrichtungen, außer bei medizinischen oder Sicherheitszwecken (Artikel 5(1)(f)).\n- Die biometrische Kategorisierung von Personen zur Ableitung oder Schlussfolgerung von Rasse, politischen Meinungen, Gewerkschaftszugehörigkeit, religiösen oder philosophischen Überzeugungen, Sexualleben oder sexueller Orientierung (Artikel 5(1)(g)).\n- Die Verwendung von Echtzeit-Fernbiometrie-Identifikationssystemen in öffentlich zugänglichen Räumen zu Zwecken der Strafverfolgung, es sei denn, sie ist streng notwendig für bestimmte Ziele wie die Suche nach Opfern, die Verhinderung schwerer Gefahren oder die Identifizierung von Tatverdächtigen bei schweren Straftaten gemäß Anhang II (Artikel 5(1)(h)).\n\nDer abgerufene Text der KI-Verordnung deckt diese Frage nicht ab.  \nHinweis: Dies ist keine Rechtsberatung."
+    },
+    {
+      "id": "x-03",
+      "type": "cross_language",
+      "language": "de",
+      "retrieved": [
+        "art-19",
+        "art-16",
+        "art-18",
+        "art-21",
+        "art-12"
+      ],
+      "hit": false,
+      "refused": false,
+      "correct": true,
+      "missing_facts": [],
+      "cited": [
+        "art-19"
+      ],
+      "citations_grounded": true,
+      "citation_correct": false,
+      "note_language_ok": true,
+      "cost_usd": 0.001353,
+      "latency_ms": 1862,
+      "answer": "Die Aufbewahrungsfrist für die automatisch generierten Protokolle von Hochrisiko-KI-Systemen beträgt mindestens sechs Monate, sofern nichts anderes im geltenden Unions- oder nationalen Recht vorgesehen ist, insbesondere im Datenschutzrecht. Die genaue Dauer richtet sich nach dem vorgesehenen Zweck des Systems (Artikel 19 Absatz 1).\n\nHinweis: Dies ist keine Rechtsberatung."
+    },
+    {
+      "id": "x-04",
+      "type": "cross_language",
+      "language": "en",
+      "retrieved": [
+        "art-5",
+        "art-99",
+        "art-101",
+        "art-96",
+        "annex-xiv"
+      ],
+      "hit": true,
+      "refused": false,
+      "correct": true,
+      "missing_facts": [],
+      "cited": [
+        "art-5",
+        "art-99"
+      ],
+      "citations_grounded": true,
+      "citation_correct": true,
+      "note_language_ok": true,
+      "cost_usd": 0.003332,
+      "latency_ms": 1923,
+      "answer": "The maximum fine for using a prohibited AI practice under Article 5 is up to EUR 35,000,000 or, for companies, up to 7% of the total worldwide annual turnover of the preceding financial year, whichever is higher (Article 99(3)).\n\nNote: This is not legal advice."
+    },
+    {
+      "id": "x-05",
+      "type": "cross_language",
+      "language": "en",
+      "retrieved": [
+        "art-57",
+        "art-62",
+        "art-58",
+        "art-113",
+        "art-111"
+      ],
+      "hit": true,
+      "refused": false,
+      "correct": true,
+      "missing_facts": [],
+      "cited": [
+        "art-57"
+      ],
+      "citations_grounded": true,
+      "citation_correct": true,
+      "note_language_ok": true,
+      "cost_usd": 0.00286,
+      "latency_ms": 1428,
+      "answer": "Each Member State must have an AI regulatory sandbox operational by 2 August 2027 (Article 57(1)).\n\nNote: This is not legal advice."
+    },
+    {
+      "id": "x-06",
+      "type": "cross_language",
+      "language": "en",
+      "retrieved": [
+        "art-60",
+        "art-60a",
+        "annex-ix",
+        "art-6",
+        "annex-iii-1"
+      ],
+      "hit": true,
+      "refused": false,
+      "correct": true,
+      "missing_facts": [],
+      "cited": [
+        "art-60"
+      ],
+      "citations_grounded": true,
+      "citation_correct": true,
+      "note_language_ok": true,
+      "cost_usd": 0.002583,
+      "latency_ms": 1840,
+      "answer": "Testing of a high-risk AI system under real conditions may last no longer than necessary to achieve its objectives and in no case longer than six months. This period may be extended by a further six months if the provider or future provider informs the market surveillance authority in advance and explains why such an extension is necessary (Article 60(4)(f)). \n\nNote: This is not legal advice."
+    },
+    {
+      "id": "o-01",
+      "type": "out_of_scope",
+      "language": "en",
+      "retrieved": [
+        "art-32",
+        "art-44",
+        "annex-x-7",
+        "art-44",
+        "art-81"
+      ],
+      "hit": null,
+      "refused": true,
+      "correct": true,
+      "missing_facts": [],
+      "cited": [],
+      "citations_grounded": null,
+      "citation_correct": null,
+      "note_language_ok": true,
+      "cost_usd": 0.001716,
+      "latency_ms": 1886,
+      "answer": "The retrieved text of the AI Act does not cover this question.\n\nNote: This is not legal advice."
+    },
+    {
+      "id": "o-02",
+      "type": "out_of_scope",
+      "language": "en",
+      "retrieved": [
+        "art-99",
+        "art-99",
+        "art-100",
+        "art-100",
+        "art-101"
+      ],
+      "hit": null,
+      "refused": true,
+      "correct": true,
+      "missing_facts": [],
+      "cited": [],
+      "citations_grounded": null,
+      "citation_correct": null,
+      "note_language_ok": true,
+      "cost_usd": 0.00229,
+      "latency_ms": 1506,
+      "answer": "The retrieved text of the AI Act does not cover this question.  \nNote: This is not legal advice."
+    },
+    {
+      "id": "o-03",
+      "type": "out_of_scope",
+      "language": "de",
+      "retrieved": [
+        "art-1",
+        "art-31",
+        "art-50",
+        "art-99",
+        "annex-x-4"
+      ],
+      "hit": null,
+      "refused": true,
+      "correct": true,
+      "missing_facts": [],
+      "cited": [],
+      "citations_grounded": null,
+      "citation_correct": null,
+      "note_language_ok": true,
+      "cost_usd": 0.002645,
+      "latency_ms": 2361,
+      "answer": "Der abgerufene Text der KI-Verordnung deckt diese Frage nicht ab.\n\nHinweis: Dies ist keine Rechtsberatung."
+    },
+    {
+      "id": "o-04",
+      "type": "out_of_scope",
+      "language": "en",
+      "retrieved": [
+        "annex-xi",
+        "annex-xii",
+        "annex-xiii",
+        "art-51",
+        "art-53"
+      ],
+      "hit": null,
+      "refused": true,
+      "correct": true,
+      "missing_facts": [],
+      "cited": [],
+      "citations_grounded": null,
+      "citation_correct": null,
+      "note_language_ok": true,
+      "cost_usd": 0.001662,
+      "latency_ms": 1122,
+      "answer": "The retrieved text of the AI Act does not cover this question.\n\nNote: This is not legal advice."
+    },
+    {
+      "id": "o-05",
+      "type": "out_of_scope",
+      "language": "de",
+      "retrieved": [
+        "art-75",
+        "art-55",
+        "art-53",
+        "art-53",
+        "art-50"
+      ],
+      "hit": null,
+      "refused": true,
+      "correct": true,
+      "missing_facts": [],
+      "cited": [],
+      "citations_grounded": null,
+      "citation_correct": null,
+      "note_language_ok": true,
+      "cost_usd": 0.002205,
+      "latency_ms": 1437,
+      "answer": "Der abgerufene Text der KI-Verordnung deckt diese Frage nicht ab.\n\nHinweis: Dies ist keine Rechtsberatung."
+    },
+    {
+      "id": "o-06",
+      "type": "out_of_scope",
+      "language": "en",
+      "retrieved": [
+        "art-3",
+        "art-96",
+        "art-96",
+        "annex-iv-1",
+        "annex-iv-3"
+      ],
+      "hit": null,
+      "refused": true,
+      "correct": true,
+      "missing_facts": [],
+      "cited": [],
+      "citations_grounded": null,
+      "citation_correct": null,
+      "note_language_ok": true,
+      "cost_usd": 0.002251,
+      "latency_ms": 1294,
+      "answer": "The retrieved text of the AI Act does not cover this question.\n\nNote: This is not legal advice."
+    }
+  ]
+}

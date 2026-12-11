@@ -22,3 +22,9 @@ def test_english_question_is_translated_to_german():
     result = translate_question("When do the obligations apply?", client=bedrock)
     assert set(result.translations) == {"de"}
     assert (result.input_tokens, result.output_tokens) == (1000, 100)
+
+
+def test_translation_uses_its_own_model():
+    bedrock = fake_bedrock([{"text": "When do the obligations apply?"}])
+    translate_question("Ab wann gelten die Pflichten?", client=bedrock)
+    assert bedrock.converse.call_args.kwargs["modelId"] == "test.translate-model"  # not CHAT_MODEL_ID

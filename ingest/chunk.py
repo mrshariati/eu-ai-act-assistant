@@ -1,7 +1,8 @@
 """Turn parsed articles and annexes into chunks with stable IDs and metadata.
 
 One chunk = one article or one annex. The long annexes in SPLIT_ANNEXES become one
-chunk per section or point (e.g. "en-annex-iii-1"). Output: data/processed/chunks.jsonl,
+chunk per section or point (e.g. "en-annex-iii-1"), and Article 3 one chunk per
+definition (e.g. "en-art-3-4" for "deployer"). Output: data/processed/chunks.jsonl,
 one JSON object per line, so you can read the chunks before they are embedded.
 """
 
@@ -20,6 +21,9 @@ LANGUAGES = ["en", "de"]
 # Annexes that are much longer than the rest (5,000-8,000 characters). We split them by
 # number rather than by length so that English and German get the same chunk IDs.
 SPLIT_ANNEXES = {"I", "III", "IV", "VII", "X"}
+# Article 3 has 70 unrelated definitions (17,000 characters). As one chunk, a question about
+# a single definition did not find it.
+SPLIT_ARTICLES = {"3"}
 
 
 @dataclass
@@ -27,7 +31,7 @@ class Chunk:
     id: str  # stable ID, e.g. "en-art-5", "de-annex-iii-1"
     doc_type: str  # "article" or "annex" ("recital" later, maybe)
     number: str  # "5", "4a", "III"
-    part: str | None  # section or point of a split annex, e.g. "1" or "A"; else None
+    part: str | None  # section or point of a split annex or article, e.g. "1" or "A"; else None
     title: str
     chapter: str | None
     language: str
@@ -66,7 +70,8 @@ def chunks_for_section(section: Section, language: str) -> list[Chunk]:
             text=f"{header}\n{body}",
         )
 
-    if section.doc_type == "annex" and section.number in SPLIT_ANNEXES:
+    split = SPLIT_ANNEXES if section.doc_type == "annex" else SPLIT_ARTICLES
+    if section.number in split:
         return [make(number, body) for number, body in section.parts]
     return [make(None, section.text)]
 
