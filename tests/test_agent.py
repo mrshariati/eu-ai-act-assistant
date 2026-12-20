@@ -1,0 +1,132 @@
+"""Tests for the risk-tier agent with fake Bedrock and Qdrant clients (no network calls)."""
+
+import json
+import logging
+from types import SimpleNamespace
+from unittest.mock import MagicMock
+
+from eu_ai_act_assistant.agent import CheckResult, assess, compute_tier
+from eu_ai_act_assistant.retrieval import point_id
+
+FACTS = {"summary": "Screens job applications.", "purpose": "recruitment", "area": "employment",
+         "role": "deployer", "affected_persons": "applicants", "uses_biometric_data": "no",
+         "infers_emotions": "no", "profiles_natural_persons": "unknown", "interacts_with_natural_persons": "no",
+         "generates_content": "no", "safety_component_of_product": "no", "missing_information": []}
+
+
+def fake_qdrant() -> MagicMock:
+    """Returns a short payload for every chunk ID except those containing '999'."""
+    by_point = {}
+    for lang in ("en", "de"):
+        ids = ["art-5", "art-6", "art-50", "art-3-39", "annex-i-a", *(f"annex-iii-{n}" for n in range(1, 9))]
+        for c in ids:
+            number, _, part = c.removeprefix("art-").removeprefix("annex-").partition("-")
+            doc_type = "annex" if c.startswith("annex") else "article"
+            by_point[point_id(f"{lang}-{c}")] = SimpleNamespace(payload={
+                "chunk_id": f"{lang}-{c}", "doc_type": doc_type, "number": number.upper() if doc_type == "annex" else number,
+                "part": part.upper() if part.isalpha() else (part or None), "text": f"Text of {c}"})
+    client = MagicMock()
+    client.retrieve.side_effect = lambda collection, ids, with_payload: [by_point[i] for i in ids if i in by_point]
+    return client
+
+
+def turn(*tool_calls: tuple[str, dict], text: str | None = None) -> dict:
+    content = [{"text": text}] if text else []
+    content += [{"toolUse": {"toolUseId": f"t{i}", "name": n, "input": inp}} for i, (n, inp) in enumerate(tool_calls)]
+    return {"output": {"message": {"role": "assistant", "content": content}},
+            "stopReason": "tool_use" if tool_calls else "end_turn",
+            "usage": {"inputTokens": 1000, "outputTokens": 100, "totalTokens": 1100}}
+
+
+def check(result: str, provisions=("Article 6(2)",)) -> tuple[str, dict]:
+    return ("record_check", {"result": result, "provisions": list(provisions), "reasoning": "Because.",
+                             "quotes": [], "missing_facts": []})
+
+
+def fake_bedrock(*turns: dict) -> MagicMock:
+    client = MagicMock()
+    client.converse.side_effect = list(turns)
+    return client
+
+
+def test_high_risk_system_with_one_extra_legal_text():
+    bedrock = fake_bedrock(
+        turn(("record_facts", FACTS)),
+        turn(check("does_not_apply", ["Article 5"])),
+        turn(("get_legal_text", {"id": "annex-i-a"})),  # high-risk check loads Annex I section A
+        turn(check("applies", ["Annex III point 4(a)"])),
+        turn(check("does_not_apply", ["Article 50"])),
+    )
+    a = assess("An AI system that screens job applications for our HR team.", qdrant=fake_qdrant(), bedrock=bedrock)
+    assert a.tier == "high_risk" and not a.transparency_obligations and not a.needs_human_review
+    assert a.checks["high_risk"].chunks_read[-1] == "en-annex-i-a"
+    assert a.checks["high_risk"].chunks_read[:2] == ["en-art-6", "en-annex-iii-1"]
+    # the tool result went back to the model with the legal text
+    sent = bedrock.converse.call_args_list[3].kwargs["messages"][2]["content"][0]["toolResult"]
+    assert sent["toolUseId"] == "t0" and "Text of annex-i-a" in sent["content"][0]["text"]
+    assert a.log["model_turns"] == 5 and a.log["input_tokens"] == 5000
+    assert a.note.startswith("Note:")
+
+
+def test_order_of_checks_is_fixed_and_prompts_contain_the_articles():
+    bedrock = fake_bedrock(turn(("record_facts", FACTS)), turn(check("does_not_apply")),
+                           turn(check("does_not_apply")), turn(check("applies")))
+    a = assess("Ein Chatbot für den Kundenservice unserer Bank.", qdrant=fake_qdrant(), bedrock=bedrock)
+    prompts = [c.kwargs["messages"][0]["content"][0]["text"] for c in bedrock.converse.call_args_list[1:]]
+    assert ["Text of art-5" in prompts[0], "Text of art-6" in prompts[1], "Text of art-50" in prompts[2]] == [True] * 3
+    assert a.checks["prohibited"].chunks_read == ["de-art-5"]  # German description -> German text
+    assert a.tier == "transparency" and a.note.startswith("Hinweis:")
+    assert "German" in bedrock.converse.call_args_list[0].kwargs["system"][0]["text"]
+
+
+def test_prohibited_skips_the_other_checks_and_needs_review():
+    bedrock = fake_bedrock(turn(("record_facts", FACTS)), turn(check("applies", ["Article 5(1)(f)"])))
+    a = assess("Emotion recognition of employees during work.", qdrant=fake_qdrant(), bedrock=bedrock)
+    assert a.tier == "prohibited" and bedrock.converse.call_count == 2
+    assert a.checks["high_risk"].result == a.checks["transparency"].result == "skipped"
+    assert a.needs_human_review and "prohibited: always checked by a person" in a.review_reasons
+
+
+def test_text_not_allowed_in_the_check_is_refused():
+    bedrock = fake_bedrock(turn(("record_facts", FACTS)), turn(("get_legal_text", {"id": "art-99"})),
+                           turn(("get_legal_text", {"id": "art-3-999"})),
+                           turn(check("does_not_apply")), turn(check("does_not_apply")), turn(check("does_not_apply")))
+    a = assess("A spam filter.", qdrant=fake_qdrant(), bedrock=bedrock)
+    # messages of the Article 5 check: prompt, call, result, call, result, ... (the list keeps growing,
+    # so we index by position instead of taking the last message of a call)
+    messages = bedrock.converse.call_args_list[3].kwargs["messages"]
+    first, second = messages[2]["content"][0]["toolResult"], messages[4]["content"][0]["toolResult"]
+    assert first["status"] == "error" and "Not available" in first["content"][0]["text"]
+    assert second["status"] == "error" and "Unknown ID" in second["content"][0]["text"]
+    assert a.checks["prohibited"].chunks_read == ["en-art-5"] and a.tier == "minimal"
+
+
+def test_last_round_forces_record_check():
+    loads = [turn(("get_legal_text", {"id": "art-3-39"})) for _ in range(3)]
+    bedrock = fake_bedrock(turn(("record_facts", FACTS)), *loads, turn(check("does_not_apply")),
+                           turn(check("does_not_apply")), turn(check("does_not_apply")))
+    assess("A spam filter.", qdrant=fake_qdrant(), bedrock=bedrock)
+    forced = [c.kwargs["toolConfig"].get("toolChoice") for c in bedrock.converse.call_args_list[1:5]]
+    assert forced == [None, None, None, {"tool": {"name": "record_check"}}]
+
+
+def test_text_reply_is_answered_with_a_reminder_and_unclear_needs_review(caplog):
+    facts = FACTS | {"missing_information": ["who uses the outputs"]}
+    bedrock = fake_bedrock(turn(("record_facts", facts)), turn(text="I think it is fine."),
+                           turn(check("does_not_apply")), turn(check("unclear")), turn(check("does_not_apply")))
+    with caplog.at_level(logging.INFO, logger="eu_ai_act_assistant.requests"):
+        a = assess("A tool that ranks students.", qdrant=fake_qdrant(), bedrock=bedrock)
+    reminder = bedrock.converse.call_args_list[2].kwargs["messages"][2]["content"][0]["text"]
+    assert "record_check" in reminder
+    assert a.tier == "minimal" and a.needs_human_review
+    assert a.review_reasons == ["high_risk: unclear", "missing information: who uses the outputs"]
+    log = json.loads(caplog.records[-1].getMessage())
+    assert log["check_results"]["high_risk"] == "unclear" and "ranks students" not in caplog.text
+
+
+def test_compute_tier_order():
+    c = lambda p, h, t: {"prohibited": CheckResult("prohibited", p), "high_risk": CheckResult("high_risk", h),
+                         "transparency": CheckResult("transparency", t)}
+    assert compute_tier(c("does_not_apply", "applies", "applies")) == "high_risk"
+    assert compute_tier(c("does_not_apply", "unclear", "applies")) == "transparency"
+    assert compute_tier(c("does_not_apply", "does_not_apply", "does_not_apply")) == "minimal"
