@@ -19,6 +19,7 @@ get_legal_text (definitions of Article 3, Annex I sections) and ends with record
 """
 
 import argparse
+import difflib
 import json
 import logging
 import re
@@ -246,6 +247,7 @@ def check_result(name: str, data: dict, chunks_read: list[str]) -> CheckResult:
 
 RESULTS = ("applies", "does_not_apply", "unclear")
 # A label the model puts before a quote, e.g. "Article 50(1): " or "Anhang III Nummer 4 –".
+QUOTE_MATCH = 0.8  # a quote counts if 80 % of it occurs word for word as one piece of the text
 QUOTE_LABEL = re.compile(r"^(article|artikel|art\.|annex|anhang)\s+[\w().]+(\s+(nummer|point|punkt|absatz)\s+[\w().]+)?\s*[:–-]?\s*")
 
 
@@ -255,6 +257,15 @@ def _squash(text: str) -> str:
     text = text.lower().replace("\u2011", "-")
     text = re.sub(r"[\"„“”‚‘’'«»]", "", text)
     return " ".join(text.split())
+
+
+def quote_found(piece: str, text: str) -> bool:
+    """True if the piece occurs in the text, or its longest exact match covers QUOTE_MATCH of it.
+    So a slightly shortened or reworded quote passes, a summary or invented text does not."""
+    if piece in text:
+        return True
+    match = difflib.SequenceMatcher(None, piece, text, autojunk=False).find_longest_match(0, len(piece), 0, len(text))
+    return match.size >= QUOTE_MATCH * len(piece)
 
 
 def validate_check(result: CheckResult, texts: list[str]) -> CheckResult:
@@ -276,7 +287,7 @@ def validate_check(result: CheckResult, texts: list[str]) -> CheckResult:
     all_text = _squash(" ".join(texts))
     for quote in result.quotes:
         pieces = [p.strip() for p in re.split(r"\.\.\.|…", QUOTE_LABEL.sub("", _squash(quote)))]
-        if not all(p in all_text for p in pieces if p):
+        if not all(quote_found(p, all_text) for p in pieces if p):
             result.problems.append(f"quote not found in the legal text: {quote[:80]!r}")
     return result
 

@@ -188,3 +188,12 @@ def test_label_before_a_quote_is_ignored_but_a_summary_is_not_a_quote():
     assert ok.problems == []
     summary = validate_check(result(quotes=["Article 5 lists prohibited practices such as emotion recognition"]), [ART_5_TEXT])
     assert len(summary.problems) == 1
+
+
+def test_slightly_reworded_quote_passes_but_not_half_of_one():
+    text = ("(f) the placing on the market, the putting into service for this specific purpose, or the use of "
+            "AI systems to infer emotions of a natural person in the areas of workplace and education institutions")
+    reworded = "the placing on the market, the putting into service for this specific purpose, or the use of an AI system to infer emotions"
+    half = "the use of AI systems to infer emotions of employees and customers in all shops and offices of a company"
+    assert validate_check(result(quotes=[reworded]), [text]).problems == []
+    assert len(validate_check(result(quotes=[half]), [text]).problems) == 1
