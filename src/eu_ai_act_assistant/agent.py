@@ -9,6 +9,10 @@ Steps (always in this order; the code decides the order, not the model):
 4. transparency Article 50 -> transparency obligations?
 5. tier         computed by code from the three results, not by the model
 
+The code also checks each result (validate_check): every cited provision must come from text the
+model was given, every quote must occur in that text word for word, and the result must be one
+of the allowed values. A problem, an "unclear" result or a prohibited practice -> human review.
+
 Each check gets the legal text it needs by fixed chunk ID, not by search, so a missed search
 result can never hide a prohibition. In a check the model may load more text with the tool
 get_legal_text (definitions of Article 3, Annex I sections) and ends with record_check.
@@ -25,6 +29,7 @@ from dataclasses import asdict, dataclass, field
 
 from eu_ai_act_assistant.answer import citation_label, ms_since
 from eu_ai_act_assistant.config import estimate_cost, get_settings
+from eu_ai_act_assistant.evaluation import cited_documents, document_of
 from eu_ai_act_assistant.jsonl_cache import JsonlCache
 from eu_ai_act_assistant.llm import ToolTurn, converse_with_tools, tool, tool_result
 from eu_ai_act_assistant.retrieval import get_qdrant_client, point_id
@@ -86,7 +91,8 @@ FACTS_TOOL = tool(
         "generates_content": {**YES_NO, "description": "generates or manipulates text, image, audio or video"},
         "safety_component_of_product": {**YES_NO, "description": "safety component of a product, or itself a product"},
         "missing_information": {"type": "array", "items": {"type": "string"},
-                                "description": "facts needed for the assessment that the description does not give"},
+                                "description": "only facts that could change the risk tier and that the "
+                                               "description does not give; empty if none"},
     },
     ["summary", "purpose", "area", "role", "affected_persons", "uses_biometric_data", "infers_emotions",
      "profiles_natural_persons", "interacts_with_natural_persons", "generates_content",
@@ -127,6 +133,7 @@ class CheckResult:
     quotes: list[str] = field(default_factory=list)
     missing_facts: list[str] = field(default_factory=list)
     chunks_read: list[str] = field(default_factory=list)  # chunk IDs the model was given
+    problems: list[str] = field(default_factory=list)  # found by validate_check
 
 
 @dataclass
@@ -191,6 +198,7 @@ def run_check(check: Check, description: str, facts: dict, language: str, usage:
     """One check as a small loop: the model may load legal text and ends with record_check."""
     preloaded = load_chunks([f"{language}-{c}" for c in check.preloaded], qdrant)
     chunks_read = list(preloaded)
+    texts = [p["text"] for p in preloaded.values()]  # everything the model read, for validate_check
     prompt = ("\n\n".join(legal_text(p) for p in preloaded.values())
               + f"\n\n<description>\n{description}\n</description>\n\n"
               + f"<facts>\n{json.dumps(facts, ensure_ascii=False, indent=1)}\n</facts>\n\n"
@@ -204,7 +212,7 @@ def run_check(check: Check, description: str, facts: dict, language: str, usage:
         usage.add(turn)
         record = next((c for c in turn.tool_calls if c.name == "record_check"), None)
         if record is not None:
-            return check_result(check.name, record.input, chunks_read)
+            return validate_check(check_result(check.name, record.input, chunks_read), texts)
         if not turn.tool_calls:  # plain text instead of a tool call: ask for the result
             messages += [turn.message, user_message("Record your result with record_check.")]
             continue
@@ -217,6 +225,7 @@ def run_check(check: Check, description: str, facts: dict, language: str, usage:
                 results.append(tool_result(call, f"Unknown ID: {chunk!r}", error=True))
             else:
                 chunks_read += list(found)
+                texts += [p["text"] for p in found.values()]
                 results.append(tool_result(call, legal_text(next(iter(found.values())))))
         messages += [turn.message, {"role": "user", "content": results}]
     raise RuntimeError("unreachable: the last round forces record_check")
@@ -231,6 +240,40 @@ def check_result(name: str, data: dict, chunks_read: list[str]) -> CheckResult:
                        as_list(data.get("missing_facts")), chunks_read)
 
 
+RESULTS = ("applies", "does_not_apply", "unclear")
+
+
+def _squash(text: str) -> str:
+    """Lower case, one space between words, plain hyphens and quotes: so a quote still matches
+    when the model changed only line breaks or typography."""
+    text = text.lower().replace("\u2011", "-").replace("’", "'").replace("‘", "'")
+    return " ".join(text.split())
+
+
+def validate_check(result: CheckResult, texts: list[str]) -> CheckResult:
+    """Code checks of one result. Problems are added to result.problems; an invalid result
+    becomes "unclear", so the tier never rests on it."""
+    if result.result not in RESULTS:
+        result.problems.append(f"invalid result {result.result!r}")
+        result.result = "unclear"
+    if result.result == "applies" and not result.provisions:
+        result.problems.append("result 'applies' without a cited provision")
+    # Cited documents must be among the texts read, or be cross-referenced in them
+    # (Article 6(4) refers to Article 49(2), so citing Article 49 there is grounded).
+    read = {document_of(c.split("-", 1)[1]) for c in result.chunks_read}
+    read |= {doc for text in texts for doc in cited_documents(text)}
+    cited = cited_documents(" ".join(result.provisions) + " " + result.reasoning)
+    for doc in sorted(cited - read):
+        result.problems.append(f"cites {doc}, which was not in the legal text read")
+    # A quote may skip words with "..."; each piece must occur in the text read.
+    all_text = _squash(" ".join(texts))
+    for quote in result.quotes:
+        pieces = [p.strip(" \"'„“”") for p in re.split(r"\.\.\.|…", _squash(quote))]
+        if not all(p in all_text for p in pieces if p):
+            result.problems.append(f"quote not found in the legal text: {quote[:80]!r}")
+    return result
+
+
 def compute_tier(checks: dict[str, CheckResult]) -> str:
     """The tier from the check results; "unclear" counts as not applying here and is flagged instead."""
     if checks["prohibited"].result == "applies":
@@ -242,12 +285,16 @@ def compute_tier(checks: dict[str, CheckResult]) -> str:
     return "minimal"
 
 
-def review_reasons(checks: dict[str, CheckResult], facts: dict) -> list[str]:
-    reasons = [f"{c.name}: unclear" for c in checks.values() if c.result == "unclear"]
+def review_reasons(checks: dict[str, CheckResult]) -> list[str]:
+    """Why a person should look at the assessment; empty if not needed. Missing facts count
+    only where they leave a check unclear (the model lists many facts that change nothing)."""
+    reasons = []
+    for c in checks.values():
+        if c.result == "unclear":
+            reasons.append(f"{c.name}: unclear" + (f" (missing: {'; '.join(c.missing_facts)})" if c.missing_facts else ""))
+        reasons += [f"{c.name}: {problem}" for problem in c.problems]
     if checks["prohibited"].result == "applies":
         reasons.append("prohibited: always checked by a person")
-    if facts.get("missing_information"):
-        reasons.append("missing information: " + "; ".join(facts["missing_information"]))
     return reasons
 
 
@@ -272,7 +319,7 @@ def assess(description: str, qdrant=None, bedrock=None, cache: JsonlCache | None
     latency["total"] = ms_since(start)
 
     tier = compute_tier(checks)
-    reasons = review_reasons(checks, facts)
+    reasons = review_reasons(checks)
     # One JSON line per request, like answer.py. No description or facts: they may contain personal data.
     record = {
         "request_id": request_id,
@@ -287,6 +334,7 @@ def assess(description: str, qdrant=None, bedrock=None, cache: JsonlCache | None
         "tier": tier,
         "check_results": {name: c.result for name, c in checks.items()},
         "needs_human_review": bool(reasons),
+        "validation_problems": sum(len(c.problems) for c in checks.values()),
     }
     logger.info(json.dumps(record))
     return Assessment(tier, checks["transparency"].result == "applies", bool(reasons), reasons, facts,
@@ -310,6 +358,10 @@ def main() -> None:
         print(f"\n[{c.name}] {c.result}  {', '.join(c.provisions)}\n  {c.reasoning}")
         for missing in c.missing_facts:
             print(f"  missing: {missing}")
+        for problem in c.problems:
+            print(f"  PROBLEM: {problem}")
+    if a.facts.get("missing_information"):
+        print("\nOpen questions:\n  " + "\n  ".join(a.facts["missing_information"]))
     if a.needs_human_review:
         print("\nNeeds human review:\n  " + "\n  ".join(a.review_reasons))
     print(f"\n{a.note}")

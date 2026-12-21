@@ -5,7 +5,7 @@ import logging
 from types import SimpleNamespace
 from unittest.mock import MagicMock
 
-from eu_ai_act_assistant.agent import CheckResult, assess, compute_tier
+from eu_ai_act_assistant.agent import CheckResult, assess, compute_tier, review_reasons, validate_check
 from eu_ai_act_assistant.retrieval import point_id
 
 FACTS = {"summary": "Screens job applications.", "purpose": "recruitment", "area": "employment",
@@ -38,7 +38,7 @@ def turn(*tool_calls: tuple[str, dict], text: str | None = None) -> dict:
             "usage": {"inputTokens": 1000, "outputTokens": 100, "totalTokens": 1100}}
 
 
-def check(result: str, provisions=("Article 6(2)",)) -> tuple[str, dict]:
+def check(result: str, provisions=()) -> tuple[str, dict]:
     return ("record_check", {"result": result, "provisions": list(provisions), "reasoning": "Because.",
                              "quotes": [], "missing_facts": []})
 
@@ -119,7 +119,7 @@ def test_text_reply_is_answered_with_a_reminder_and_unclear_needs_review(caplog)
     reminder = bedrock.converse.call_args_list[2].kwargs["messages"][2]["content"][0]["text"]
     assert "record_check" in reminder
     assert a.tier == "minimal" and a.needs_human_review
-    assert a.review_reasons == ["high_risk: unclear", "missing information: who uses the outputs"]
+    assert a.review_reasons == ["high_risk: unclear"]  # missing facts alone are no reason for review
     log = json.loads(caplog.records[-1].getMessage())
     assert log["check_results"]["high_risk"] == "unclear" and "ranks students" not in caplog.text
 
@@ -130,3 +130,46 @@ def test_compute_tier_order():
     assert compute_tier(c("does_not_apply", "applies", "applies")) == "high_risk"
     assert compute_tier(c("does_not_apply", "unclear", "applies")) == "transparency"
     assert compute_tier(c("does_not_apply", "does_not_apply", "does_not_apply")) == "minimal"
+
+
+ART_5_TEXT = ("Article 5 – Prohibited AI practices\n1. The following AI practices shall be prohibited:\n"
+              "(f) the use of AI systems to infer emotions of a natural person in the areas of workplace and "
+              "education institutions, except where ... for medical or safety reasons;")
+
+
+def result(**kwargs) -> CheckResult:
+    return CheckResult("prohibited", **({"result": "applies", "provisions": ["Article 5(1)(f)"],
+                                         "chunks_read": ["en-art-5"]} | kwargs))
+
+
+def test_valid_result_has_no_problems():
+    r = validate_check(result(quotes=["infer emotions of a natural person in the areas of workplace",
+                                      "to infer   emotions ... for medical or safety reasons"]), [ART_5_TEXT])
+    assert r.problems == [] and r.result == "applies"
+
+
+def test_invented_quote_and_unread_article_are_problems():
+    r = validate_check(result(provisions=["Article 5(1)(f)", "Article 99(3)"],
+                              quotes=["emotion recognition is always prohibited"]), [ART_5_TEXT])
+    assert r.problems == ["cites art-99, which was not in the legal text read",
+                          "quote not found in the legal text: 'emotion recognition is always prohibited'"]
+
+
+def test_cross_reference_in_the_text_read_counts_as_grounded():
+    text = "Article 6 – ...\n4. Such provider shall be subject to the registration obligation set out in Article 49(2)."
+    r = validate_check(CheckResult("high_risk", "applies", ["Article 6(4)", "Article 49(2)"],
+                                   chunks_read=["en-art-6"]), [text])
+    assert r.problems == []
+
+
+def test_invalid_result_becomes_unclear_and_applies_needs_a_provision():
+    assert validate_check(result(result="maybe"), [ART_5_TEXT]).result == "unclear"
+    assert validate_check(result(provisions=[]), [ART_5_TEXT]).problems == ["result 'applies' without a cited provision"]
+
+
+def test_review_reasons():
+    ok = lambda name: CheckResult(name, "does_not_apply")
+    checks = {"prohibited": ok("prohibited"), "high_risk": ok("high_risk"), "transparency": ok("transparency")}
+    assert review_reasons(checks) == []
+    checks["high_risk"] = CheckResult("high_risk", "unclear", missing_facts=["who is affected"], problems=["x"])
+    assert review_reasons(checks) == ["high_risk: unclear (missing: who is affected)", "high_risk: x"]
