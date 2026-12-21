@@ -2,11 +2,23 @@
 
 import json
 import logging
+
+import pytest
 from types import SimpleNamespace
 from unittest.mock import MagicMock
 
 from eu_ai_act_assistant.agent import CheckResult, assess, compute_tier, review_reasons, validate_check
+from eu_ai_act_assistant import agent
+from eu_ai_act_assistant.llm import ChatResult
 from eu_ai_act_assistant.retrieval import point_id
+
+
+@pytest.fixture(autouse=True)
+def scope_always_ok(monkeypatch):
+    """The scope check is tested in test_guardrails.py; here it lets every description through,
+    so the fake replies below are only those of the agent steps."""
+    ok = ChatResult("YES", 0, 0, "qwen.qwen3-235b-a22b-2507-v1:0")
+    monkeypatch.setattr(agent, "check_scope", lambda *args, **kwargs: ok)
 
 FACTS = {"summary": "Screens job applications.", "purpose": "recruitment", "area": "employment",
          "role": "deployer", "affected_persons": "applicants", "uses_biometric_data": "no",
@@ -64,7 +76,7 @@ def test_high_risk_system_with_one_extra_legal_text():
     # the tool result went back to the model with the legal text
     sent = bedrock.converse.call_args_list[3].kwargs["messages"][2]["content"][0]["toolResult"]
     assert sent["toolUseId"] == "t0" and "Text of annex-i-a" in sent["content"][0]["text"]
-    assert a.log["model_turns"] == 5 and a.log["input_tokens"] == 5000
+    assert a.log["model_turns"] == 6 and a.log["input_tokens"] == 5000  # 5 agent turns + scope check
     assert a.note.startswith("Note:")
 
 

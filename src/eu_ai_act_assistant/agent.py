@@ -31,10 +31,11 @@ from dataclasses import asdict, dataclass, field
 from eu_ai_act_assistant.answer import citation_label, ms_since
 from eu_ai_act_assistant.config import estimate_cost, get_settings
 from eu_ai_act_assistant.evaluation import cited_documents, document_of
+from eu_ai_act_assistant.guardrails import GuardrailError, check_input, check_scope, log_blocked
 from eu_ai_act_assistant.jsonl_cache import JsonlCache
 from eu_ai_act_assistant.llm import ToolTurn, converse_with_tools, tool, tool_result
 from eu_ai_act_assistant.retrieval import get_qdrant_client, point_id
-from eu_ai_act_assistant.translate import LANGUAGE_NAMES, detect_language
+from eu_ai_act_assistant.translate import LANGUAGE_NAMES
 
 logger = logging.getLogger("eu_ai_act_assistant.requests")
 
@@ -161,7 +162,7 @@ class Usage:
         self.input_tokens = self.output_tokens = self.turns = 0
         self.cost: float | None = 0.0
 
-    def add(self, turn: ToolTurn) -> None:
+    def add(self, turn: ToolTurn) -> None:  # also takes a ChatResult (scope check): same fields
         self.input_tokens += turn.input_tokens
         self.output_tokens += turn.output_tokens
         self.turns += 1
@@ -317,11 +318,19 @@ def review_reasons(checks: dict[str, CheckResult]) -> list[str]:
 
 
 def assess(description: str, qdrant=None, bedrock=None, cache: JsonlCache | None = None) -> Assessment:
+    """Raises GuardrailError if the description is blocked (too long, injection, not an AI system)."""
     settings = get_settings()
     request_id = str(uuid.uuid4())
     start = time.perf_counter()
-    language = detect_language(description)
     usage, latency = Usage(), {}
+    try:
+        guarded = check_input(description)
+        usage.add(check_scope(guarded.text, guarded.language, client=bedrock, cache=cache))
+    except GuardrailError as error:
+        log_blocked("risk-tier", request_id, error, ms_since(start))
+        raise
+    latency["guardrails"] = ms_since(start)
+    description, language = guarded.text, guarded.language  # PII masked from here on
 
     t = time.perf_counter()
     facts = extract_facts(description, language, usage, bedrock, cache)
@@ -353,6 +362,7 @@ def assess(description: str, qdrant=None, bedrock=None, cache: JsonlCache | None
         "check_results": {name: c.result for name, c in checks.items()},
         "needs_human_review": bool(reasons),
         "validation_problems": sum(len(c.problems) for c in checks.values()),
+        "pii_masked": guarded.pii_masked,
     }
     logger.info(json.dumps(record))
     return Assessment(tier, checks["transparency"].result == "applies", bool(reasons), reasons, facts,
@@ -367,7 +377,10 @@ def main() -> None:
     logging.basicConfig(level=logging.INFO, format="%(message)s", stream=sys.stderr)
     logging.getLogger("httpx").setLevel(logging.WARNING)
 
-    a = assess(args.description)
+    try:
+        a = assess(args.description)
+    except GuardrailError as error:
+        sys.exit(error.message)
     if args.json:
         print(json.dumps({k: v for k, v in asdict(a).items() if k != "log"}, ensure_ascii=False, indent=2))
         return
