@@ -68,8 +68,9 @@ by Regulation (EU) 2026/1744, consolidated version of 27 July 2026.
 Rules:
 1. Use only the legal text given in this conversation (in <legal_text> or from get_legal_text). \
 Never cite an article, annex or point you have not been given.
-2. Decide from the facts in the description. Do not assume facts that are not there: if the result \
-depends on a missing fact, the result is "unclear" and you name the missing fact.
+2. Decide from the facts in the description. Do not assume facts that are not there. Use "unclear" \
+only if a missing fact could really change the result, and name that fact; if the described system \
+plainly has nothing to do with a provision, decide without asking for more facts.
 3. Cite precise provisions, e.g. "Article 5(1)(f)" or "Annex III point 4(a)".
 4. Write all free text (reasoning, facts, missing facts) in {language}."""
 
@@ -92,7 +93,8 @@ FACTS_TOOL = tool(
         "safety_component_of_product": {**YES_NO, "description": "safety component of a product, or itself a product"},
         "missing_information": {"type": "array", "items": {"type": "string"},
                                 "description": "only facts that could change the risk tier and that the "
-                                               "description does not give; empty if none"},
+                                               "description does not give, as short questions; do not list "
+                                               "a field just because it is 'unknown'; empty if none"},
     },
     ["summary", "purpose", "area", "role", "affected_persons", "uses_biometric_data", "infers_emotions",
      "profiles_natural_persons", "interacts_with_natural_persons", "generates_content",
@@ -116,7 +118,9 @@ CHECK_TOOL = tool(
                        "description": "provisions the result is based on, e.g. 'Article 5(1)(f)'"},
         "reasoning": {"type": "string", "description": "2-4 sentences"},
         "quotes": {"type": "array", "items": {"type": "string"},
-                   "description": "short passages copied word for word from the legal text that support the result"},
+                   "description": "short passages copied word for word from the legal text that support the "
+                                  "result: only the words of the law, without a label such as 'Article 5(1)(f):'; "
+                                  "mark left-out words with '...'"},
         "missing_facts": {"type": "array", "items": {"type": "string"},
                           "description": "facts that would change or settle the result"},
     },
@@ -241,12 +245,15 @@ def check_result(name: str, data: dict, chunks_read: list[str]) -> CheckResult:
 
 
 RESULTS = ("applies", "does_not_apply", "unclear")
+# A label the model puts before a quote, e.g. "Article 50(1): " or "Anhang III Nummer 4 –".
+QUOTE_LABEL = re.compile(r"^(article|artikel|art\.|annex|anhang)\s+[\w().]+(\s+(nummer|point|punkt|absatz)\s+[\w().]+)?\s*[:–-]?\s*")
 
 
 def _squash(text: str) -> str:
-    """Lower case, one space between words, plain hyphens and quotes: so a quote still matches
-    when the model changed only line breaks or typography."""
-    text = text.lower().replace("\u2011", "-").replace("’", "'").replace("‘", "'")
+    """Lower case, one space between words, plain hyphens, no quotation marks: so a quote still
+    matches when the model changed only line breaks or typography (German „…“ written as "…")."""
+    text = text.lower().replace("\u2011", "-")
+    text = re.sub(r"[\"„“”‚‘’'«»]", "", text)
     return " ".join(text.split())
 
 
@@ -268,7 +275,7 @@ def validate_check(result: CheckResult, texts: list[str]) -> CheckResult:
     # A quote may skip words with "..."; each piece must occur in the text read.
     all_text = _squash(" ".join(texts))
     for quote in result.quotes:
-        pieces = [p.strip(" \"'„“”") for p in re.split(r"\.\.\.|…", _squash(quote))]
+        pieces = [p.strip() for p in re.split(r"\.\.\.|…", QUOTE_LABEL.sub("", _squash(quote)))]
         if not all(p in all_text for p in pieces if p):
             result.problems.append(f"quote not found in the legal text: {quote[:80]!r}")
     return result

@@ -173,3 +173,18 @@ def test_review_reasons():
     assert review_reasons(checks) == []
     checks["high_risk"] = CheckResult("high_risk", "unclear", missing_facts=["who is affected"], problems=["x"])
     assert review_reasons(checks) == ["high_risk: unclear (missing: who is affected)", "high_risk: x"]
+
+
+def test_german_quotation_marks_do_not_matter():
+    text = "39. „Emotionserkennungssystem“ ein KI-System, das dem Zweck dient, Emotionen abzuleiten;"
+    r = validate_check(CheckResult("transparency", "applies", ["Artikel 3 Nummer 39"], chunks_read=["de-art-3-39"],
+                                   quotes=['"Emotionserkennungssystem" ein KI-System, das dem Zweck dient']), [text])
+    assert r.problems == []
+
+
+def test_label_before_a_quote_is_ignored_but_a_summary_is_not_a_quote():
+    ok = validate_check(result(quotes=["Article 5(1)(f): 'infer emotions of a natural person in the areas of workplace'",
+                                       "Artikel 5 Absatz 1 – infer emotions of a natural person"]), [ART_5_TEXT])
+    assert ok.problems == []
+    summary = validate_check(result(quotes=["Article 5 lists prohibited practices such as emotion recognition"]), [ART_5_TEXT])
+    assert len(summary.problems) == 1
