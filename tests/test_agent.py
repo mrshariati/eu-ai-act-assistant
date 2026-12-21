@@ -209,3 +209,19 @@ def test_slightly_reworded_quote_passes_but_not_half_of_one():
     half = "the use of AI systems to infer emotions of employees and customers in all shops and offices of a company"
     assert validate_check(result(quotes=[reworded]), [text]).problems == []
     assert len(validate_check(result(quotes=[half]), [text]).problems) == 1
+
+
+def test_quote_with_a_few_words_changed_in_the_middle_passes():
+    text = ("(bb) the placing on the market, the putting into service or the use of an AI system that generates or "
+            "manipulates material or performance within the meaning of Article 2, points (c) and (e), of Directive "
+            "2011/93/EU, except where a 'without right' defence applies under national law;")
+    edited = ("the placing on the market, the putting into service or the use of AI systems that generate or manipulate "
+              "material or performance within the meaning of Article 2, points (c) and (e), of Directive 2011/93/EU")
+    assert validate_check(result(quotes=[edited]), [text]).problems == []
+
+
+def test_exception_needs_review():
+    ok = lambda name: CheckResult(name, "does_not_apply")
+    checks = {"prohibited": CheckResult("prohibited", "does_not_apply", relies_on_exception=True),
+              "high_risk": ok("high_risk"), "transparency": ok("transparency")}
+    assert review_reasons(checks) == ["prohibited: the result depends on an exception"]

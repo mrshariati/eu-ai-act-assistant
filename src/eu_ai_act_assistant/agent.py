@@ -125,8 +125,11 @@ CHECK_TOOL = tool(
                                   "mark left-out words with '...'"},
         "missing_facts": {"type": "array", "items": {"type": "string"},
                           "description": "facts that would change or settle the result"},
+        "relies_on_exception": {"type": "boolean",
+                                "description": "true if the result depends on an exception or derogation, e.g. "
+                                               "medical or safety reasons in Article 5(1)(f), or Article 6(3)"},
     },
-    ["result", "provisions", "reasoning", "quotes", "missing_facts"],
+    ["result", "provisions", "reasoning", "quotes", "missing_facts", "relies_on_exception"],
 )
 
 
@@ -140,6 +143,7 @@ class CheckResult:
     missing_facts: list[str] = field(default_factory=list)
     chunks_read: list[str] = field(default_factory=list)  # chunk IDs the model was given
     problems: list[str] = field(default_factory=list)  # found by validate_check
+    relies_on_exception: bool = False  # an exception is a legal judgement -> human review
 
 
 @dataclass
@@ -243,12 +247,13 @@ def check_result(name: str, data: dict, chunks_read: list[str]) -> CheckResult:
     as_list = lambda value: value if isinstance(value, list) else []
     return CheckResult(name, str(data.get("result", "unclear")), as_list(data.get("provisions")),
                        str(data.get("reasoning", "")), as_list(data.get("quotes")),
-                       as_list(data.get("missing_facts")), chunks_read)
+                       as_list(data.get("missing_facts")), chunks_read,
+                       relies_on_exception=data.get("relies_on_exception") is True)
 
 
 RESULTS = ("applies", "does_not_apply", "unclear")
 # A label the model puts before a quote, e.g. "Article 50(1): " or "Anhang III Nummer 4 –".
-QUOTE_MATCH = 0.8  # a quote counts if 80 % of it occurs word for word as one piece of the text
+QUOTE_MATCH = 0.8  # a quote counts if 80 % of its characters match the closest place in the text
 QUOTE_LABEL = re.compile(r"^(article|artikel|art\.|annex|anhang)\s+[\w().]+(\s+(nummer|point|punkt|absatz)\s+[\w().]+)?\s*[:–-]?\s*")
 
 
@@ -261,12 +266,17 @@ def _squash(text: str) -> str:
 
 
 def quote_found(piece: str, text: str) -> bool:
-    """True if the piece occurs in the text, or its longest exact match covers QUOTE_MATCH of it.
-    So a slightly shortened or reworded quote passes, a summary or invented text does not."""
+    """True if the piece occurs in the text, or nearly: the longest exact match shows where in the
+    text the quote comes from, and at least QUOTE_MATCH of the quote's characters must match that
+    place. So a quote with a few words left out or changed ("an AI system" for "AI systems")
+    passes; a summary or invented text has no such place and fails."""
     if piece in text:
         return True
-    match = difflib.SequenceMatcher(None, piece, text, autojunk=False).find_longest_match(0, len(piece), 0, len(text))
-    return match.size >= QUOTE_MATCH * len(piece)
+    longest = difflib.SequenceMatcher(None, piece, text, autojunk=False).find_longest_match(0, len(piece), 0, len(text))
+    start = max(0, longest.b - longest.a - 20)
+    place = text[start: longest.b - longest.a + len(piece) + 20]
+    matched = sum(block.size for block in difflib.SequenceMatcher(None, piece, place, autojunk=False).get_matching_blocks())
+    return matched >= QUOTE_MATCH * len(piece)
 
 
 def validate_check(result: CheckResult, texts: list[str]) -> CheckResult:
@@ -312,6 +322,8 @@ def review_reasons(checks: dict[str, CheckResult]) -> list[str]:
         if c.result == "unclear":
             reasons.append(f"{c.name}: unclear" + (f" (missing: {'; '.join(c.missing_facts)})" if c.missing_facts else ""))
         reasons += [f"{c.name}: {problem}" for problem in c.problems]
+        if c.relies_on_exception:
+            reasons.append(f"{c.name}: the result depends on an exception")
     if checks["prohibited"].result == "applies":
         reasons.append("prohibited: always checked by a person")
     return reasons
