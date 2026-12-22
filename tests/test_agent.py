@@ -7,7 +7,7 @@ import pytest
 from types import SimpleNamespace
 from unittest.mock import MagicMock
 
-from eu_ai_act_assistant.agent import CheckResult, assess, compute_tier, review_reasons, validate_check
+from eu_ai_act_assistant.agent import CheckResult, assess, compute_tier, possible_tiers, review_reasons, validate_check
 from eu_ai_act_assistant import agent
 from eu_ai_act_assistant.llm import ChatResult
 from eu_ai_act_assistant.retrieval import point_id
@@ -130,7 +130,7 @@ def test_text_reply_is_answered_with_a_reminder_and_unclear_needs_review(caplog)
         a = assess("A tool that ranks students.", qdrant=fake_qdrant(), bedrock=bedrock)
     reminder = bedrock.converse.call_args_list[2].kwargs["messages"][2]["content"][0]["text"]
     assert "record_check" in reminder
-    assert a.tier == "minimal" and a.needs_human_review
+    assert a.tier == "unclear" and a.possible_tiers == ["high_risk", "minimal"] and a.needs_human_review
     assert a.review_reasons == ["high_risk: unclear"]  # missing facts alone are no reason for review
     log = json.loads(caplog.records[-1].getMessage())
     assert log["check_results"]["high_risk"] == "unclear" and "ranks students" not in caplog.text
@@ -140,8 +140,13 @@ def test_compute_tier_order():
     c = lambda p, h, t: {"prohibited": CheckResult("prohibited", p), "high_risk": CheckResult("high_risk", h),
                          "transparency": CheckResult("transparency", t)}
     assert compute_tier(c("does_not_apply", "applies", "applies")) == "high_risk"
-    assert compute_tier(c("does_not_apply", "unclear", "applies")) == "transparency"
     assert compute_tier(c("does_not_apply", "does_not_apply", "does_not_apply")) == "minimal"
+    # an unclear check never lowers the tier: it makes the tier "unclear" with the possibilities
+    assert compute_tier(c("does_not_apply", "unclear", "applies")) == "unclear"
+    assert possible_tiers(c("does_not_apply", "unclear", "applies")) == ["high_risk", "transparency"]
+    assert possible_tiers(c("unclear", "applies", "does_not_apply")) == ["prohibited", "high_risk"]
+    assert possible_tiers(c("does_not_apply", "unclear", "does_not_apply")) == ["high_risk", "minimal"]
+    assert possible_tiers(c("unclear", "unclear", "unclear")) == ["prohibited", "high_risk", "transparency", "minimal"]
 
 
 ART_5_TEXT = ("Article 5 – Prohibited AI practices\n1. The following AI practices shall be prohibited:\n"

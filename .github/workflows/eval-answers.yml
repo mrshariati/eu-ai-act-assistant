@@ -1,4 +1,5 @@
-# Tier 2: the full evaluation with answers from the chat model (costs up to ~$0.10 per run).
+# Tier 2: the full evaluation with answers from the chat model (Q&A up to ~$0.10, risk-tier
+# agent up to ~$0.15 per run).
 # Runs only when it can show something new:
 # - only for pull requests that are not drafts (open a PR as draft while you are still working),
 #   or for a draft that has the label "run-eval"
@@ -15,6 +16,8 @@ on:
       - "src/**"
       - "eval/questions.jsonl"
       - "eval/run_eval.py"
+      - "eval/risk_cases.jsonl"
+      - "eval/run_risk_eval.py"
       - "eval/baseline.json"
       - "pyproject.toml"
       - "uv.lock"
@@ -61,6 +64,15 @@ jobs:
 
       - name: Full evaluation + regression check
         run: uv run python eval/run_eval.py --check-baseline
+        env:
+          AWS_REGION: eu-north-1
+          QDRANT_URL: ${{ secrets.QDRANT_URL }}
+          QDRANT_API_KEY: ${{ secrets.QDRANT_API_KEY }}
+
+      # Runs even if the Q&A check failed, so one run shows both results.
+      - name: Risk-tier agent evaluation + regression check
+        if: ${{ !cancelled() }}
+        run: uv run python eval/run_risk_eval.py --check-baseline
         env:
           AWS_REGION: eu-north-1
           QDRANT_URL: ${{ secrets.QDRANT_URL }}

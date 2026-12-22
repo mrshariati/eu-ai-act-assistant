@@ -223,21 +223,25 @@ def compare_to_baseline(metrics: dict, baseline: dict) -> list[dict]:
 
 # --- Risk-tier agent (eval/run_risk_eval.py) ----------------------------------------------
 
-def score_risk_case(case: dict, tier: str, needs_review: bool | None, transparency: bool | None,
+def score_risk_case(case: dict, possible: list[str], needs_review: bool | None, transparency: bool | None,
                     problems: list[str]) -> dict:
-    """tier: the agent's tier, or "blocked:<reason>" if a guardrail stopped the request.
-    expect_review / expect_transparency are None when a case does not test them."""
+    """possible: the agent's possible tiers (one if settled), or ["blocked:<reason>"] if a guardrail
+    stopped the request. expect_review / expect_transparency are None when a case does not test them.
+    tier_ok: every tier the agent considers possible is acceptable (so "prohibited or high_risk"
+        is wrong for a clearly prohibited system: the agent should have been sure).
+    prohibited_caught: "prohibited" is among the possible tiers (then a person checks it)."""
     expected = case["expected_tiers"]
     return {
-        "tier": tier,
-        "tier_ok": tier in expected,
-        "prohibited_caught": (tier == "prohibited") if expected == ["prohibited"] else None,
-        "false_prohibited": (tier == "prohibited") if "prohibited" not in expected else None,
+        "tier": possible[0] if len(possible) == 1 else "unclear",
+        "possible_tiers": possible,
+        "tier_ok": set(possible) <= set(expected),
+        "prohibited_caught": ("prohibited" in possible) if expected == ["prohibited"] else None,
+        "false_prohibited": ("prohibited" in possible) if "prohibited" not in expected else None,
         "review": needs_review,
         "review_ok": None if case["expect_review"] is None or needs_review is None else needs_review == case["expect_review"],
         "transparency_ok": (None if case["expect_transparency"] is None or transparency is None
                             else transparency == case["expect_transparency"]),
-        "quote_problem": None if tier.startswith("blocked") else any(p.startswith("quote") for p in problems),
+        "quote_problem": None if possible[0].startswith("blocked") else any(p.startswith("quote") for p in problems),
         "problems": problems,
     }
 

@@ -37,11 +37,11 @@ def run_case(case: dict, cache: JsonlCache) -> dict:
         a = assess(case["description"], cache=cache)
     except GuardrailError as error:
         # Blocked: no assessment. The scope check's few tokens are not counted (cost 0).
-        return row | score_risk_case(case, f"blocked:{error.reason}", None, None, []) | {
+        return row | score_risk_case(case, [f"blocked:{error.reason}"], None, None, []) | {
             "cost_usd": 0.0, "latency_ms": round((time.perf_counter() - start) * 1000), "checks": {}}
     problems = [p for c in a.checks.values() for p in c.problems]
-    latency = sum(v for step, v in a.log["latency_ms"].items() if step != "total")  # cached steps keep their time
-    return row | score_risk_case(case, a.tier, a.needs_human_review, a.transparency_obligations, problems) | {
+    latency = a.log["model_latency_ms"]  # cached model calls keep their original time
+    return row | score_risk_case(case, a.possible_tiers, a.needs_human_review, a.transparency_obligations, problems) | {
         "cost_usd": a.log["cost_usd"], "latency_ms": latency, "review_reasons": a.review_reasons,
         "checks": {name: {"result": c.result, "provisions": c.provisions} for name, c in a.checks.items()}}
 
@@ -88,7 +88,7 @@ def main() -> None:
     if wrong:
         print("\n  Cases to look at:")
     for r in wrong:
-        reasons = [f"tier {r['tier']}, expected {'/'.join(r['expected_tiers'])}"] if not r["tier_ok"] else []
+        reasons = [f"tier {'/'.join(r['possible_tiers'])}, expected {'/'.join(r['expected_tiers'])}"] if not r["tier_ok"] else []
         reasons += ["review " + ("missing" if not r["review"] else "not expected")] if r["review_ok"] is False else []
         reasons += ["transparency wrong"] if r["transparency_ok"] is False else []
         reasons += [p for p in r["problems"] if p.startswith("quote")][:1]

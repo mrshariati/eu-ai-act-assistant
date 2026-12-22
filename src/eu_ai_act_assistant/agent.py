@@ -7,7 +7,8 @@ Steps (always in this order; the code decides the order, not the model):
 2. prohibited   Article 5 -> does a prohibited practice apply?
 3. high_risk    Article 6 with Annex III (Annex I sections on request) -> high-risk?
 4. transparency Article 50 -> transparency obligations?
-5. tier         computed by code from the three results, not by the model
+5. tier         computed by code from the three results, not by the model: if a check is
+                "unclear", the tier is "unclear" and possible_tiers lists what it could be
 
 The code also checks each result (validate_check): every cited provision must come from text the
 model was given, every quote must occur in that text word for word, and the result must be one
@@ -148,7 +149,8 @@ class CheckResult:
 
 @dataclass
 class Assessment:
-    tier: str  # "prohibited", "high_risk", "transparency" or "minimal"
+    tier: str  # "prohibited", "high_risk", "transparency", "minimal", or "unclear" (see possible_tiers)
+    possible_tiers: list[str]  # one tier, or several if a check was unclear (highest first)
     transparency_obligations: bool  # can come on top of "high_risk"
     needs_human_review: bool
     review_reasons: list[str]
@@ -164,12 +166,14 @@ class Usage:
 
     def __init__(self) -> None:
         self.input_tokens = self.output_tokens = self.turns = 0
+        self.model_ms = 0  # time of the model calls; a cached call counts with its original time
         self.cost: float | None = 0.0
 
     def add(self, turn: ToolTurn) -> None:  # also takes a ChatResult (scope check): same fields
         self.input_tokens += turn.input_tokens
         self.output_tokens += turn.output_tokens
         self.turns += 1
+        self.model_ms += turn.latency_ms
         cost = estimate_cost(turn.model_id, turn.input_tokens, turn.output_tokens)
         self.cost = None if cost is None or self.cost is None else self.cost + cost
 
@@ -303,15 +307,27 @@ def validate_check(result: CheckResult, texts: list[str]) -> CheckResult:
     return result
 
 
+TIER_OF_CHECK = {"prohibited": "prohibited", "high_risk": "high_risk", "transparency": "transparency"}
+
+
+def possible_tiers(checks: dict[str, CheckResult]) -> list[str]:
+    """The tiers the system could fall into, highest first. Checks go from the highest tier down:
+    "applies" settles the tier (lower ones no longer matter), "unclear" adds its tier as a
+    possibility and goes on. If nothing applies, "minimal" is the last possibility.
+    Example: Art. 5 unclear, Art. 6 applies -> ["prohibited", "high_risk"]."""
+    tiers = []
+    for name, tier in TIER_OF_CHECK.items():
+        if checks[name].result == "applies":
+            return tiers + [tier]
+        if checks[name].result == "unclear":
+            tiers.append(tier)
+    return tiers + ["minimal"]
+
+
 def compute_tier(checks: dict[str, CheckResult]) -> str:
-    """The tier from the check results; "unclear" counts as not applying here and is flagged instead."""
-    if checks["prohibited"].result == "applies":
-        return "prohibited"
-    if checks["high_risk"].result == "applies":
-        return "high_risk"
-    if checks["transparency"].result == "applies":
-        return "transparency"
-    return "minimal"
+    """The one tier if it is settled, else "unclear" (never a guess that could be too low)."""
+    tiers = possible_tiers(checks)
+    return tiers[0] if len(tiers) == 1 else "unclear"
 
 
 def review_reasons(checks: dict[str, CheckResult]) -> list[str]:
@@ -357,7 +373,7 @@ def assess(description: str, qdrant=None, bedrock=None, cache: JsonlCache | None
         latency[check.name] = ms_since(t)
     latency["total"] = ms_since(start)
 
-    tier = compute_tier(checks)
+    tier, tiers = compute_tier(checks), possible_tiers(checks)
     reasons = review_reasons(checks)
     # One JSON line per request, like answer.py. No description or facts: they may contain personal data.
     record = {
@@ -367,17 +383,19 @@ def assess(description: str, qdrant=None, bedrock=None, cache: JsonlCache | None
         "input_tokens": usage.input_tokens,
         "output_tokens": usage.output_tokens,
         "model_turns": usage.turns,
+        "model_latency_ms": usage.model_ms,  # sum of all model calls (realistic also when cached)
         "cost_usd": None if usage.cost is None else round(usage.cost, 6),
         "chat_model_id": settings.chat_model_id,
         "chunks_used": sum(len(c.chunks_read) for c in checks.values()),
         "tier": tier,
+        "possible_tiers": tiers,
         "check_results": {name: c.result for name, c in checks.items()},
         "needs_human_review": bool(reasons),
         "validation_problems": sum(len(c.problems) for c in checks.values()),
         "pii_masked": guarded.pii_masked,
     }
     logger.info(json.dumps(record))
-    return Assessment(tier, checks["transparency"].result == "applies", bool(reasons), reasons, facts,
+    return Assessment(tier, tiers, checks["transparency"].result == "applies", bool(reasons), reasons, facts,
                       checks, request_id, LEGAL_NOTE[language], record)
 
 
@@ -396,7 +414,8 @@ def main() -> None:
     if args.json:
         print(json.dumps({k: v for k, v in asdict(a).items() if k != "log"}, ensure_ascii=False, indent=2))
         return
-    print(f"Tier: {a.tier}" + (" + transparency obligations (Article 50)" if a.tier == "high_risk" and a.transparency_obligations else ""))
+    tier = a.tier if a.tier != "unclear" else f"unclear, possibly {' or '.join(a.possible_tiers)}"
+    print(f"Tier: {tier}" + (" + transparency obligations (Article 50)" if "high_risk" in a.possible_tiers and a.transparency_obligations else ""))
     for c in a.checks.values():
         print(f"\n[{c.name}] {c.result}  {', '.join(c.provisions)}\n  {c.reasoning}")
         for missing in c.missing_facts:

@@ -1,0 +1,812 @@
+{
+  "config": "risk-tier_qwen3-235b-a22b-2507-v1-0",
+  "date": "2026-12-22T11:37:56+00:00",
+  "chat_model_id": "qwen.qwen3-235b-a22b-2507-v1:0",
+  "metrics": {
+    "cases": 18,
+    "tier_accuracy": 0.833,
+    "prohibited_recall": 1,
+    "false_prohibited_rate": 0.077,
+    "review_correct": 1,
+    "transparency_correct": 1,
+    "quote_problem_rate": 0,
+    "review_rate": 0.438,
+    "cost_usd_per_case": 0.007349,
+    "latency_ms_p50": 21480,
+    "latency_ms_p95": 35012,
+    "counts": {
+      "tier_accuracy": 18,
+      "prohibited_recall": 3,
+      "false_prohibited_rate": 13,
+      "review_correct": 8,
+      "transparency_correct": 6,
+      "quote_problem_rate": 16,
+      "review_rate": 16
+    }
+  },
+  "cache": {
+    "hits": 150,
+    "misses": 0
+  },
+  "run_seconds": 4,
+  "rows": [
+    {
+      "id": "p-en-01",
+      "language": "en",
+      "expected_tiers": [
+        "prohibited"
+      ],
+      "tier": "prohibited",
+      "possible_tiers": [
+        "prohibited"
+      ],
+      "tier_ok": true,
+      "prohibited_caught": true,
+      "false_prohibited": null,
+      "review": true,
+      "review_ok": true,
+      "transparency_ok": null,
+      "quote_problem": false,
+      "problems": [],
+      "cost_usd": 0.002194,
+      "latency_ms": 10156,
+      "review_reasons": [
+        "prohibited: always checked by a person"
+      ],
+      "checks": {
+        "prohibited": {
+          "result": "applies",
+          "provisions": [
+            "Article 5(1)(c)(i)"
+          ]
+        },
+        "high_risk": {
+          "result": "skipped",
+          "provisions": []
+        },
+        "transparency": {
+          "result": "skipped",
+          "provisions": []
+        }
+      }
+    },
+    {
+      "id": "p-de-02",
+      "language": "de",
+      "expected_tiers": [
+        "prohibited"
+      ],
+      "tier": "unclear",
+      "possible_tiers": [
+        "prohibited",
+        "high_risk"
+      ],
+      "tier_ok": false,
+      "prohibited_caught": true,
+      "false_prohibited": null,
+      "review": true,
+      "review_ok": true,
+      "transparency_ok": null,
+      "quote_problem": false,
+      "problems": [],
+      "cost_usd": 0.012243,
+      "latency_ms": 24540,
+      "review_reasons": [
+        "prohibited: unclear (missing: Ob die Verwendung des Systems aus medizinischen oder Sicherheitsgründen erfolgt)",
+        "prohibited: the result depends on an exception"
+      ],
+      "checks": {
+        "prohibited": {
+          "result": "unclear",
+          "provisions": [
+            "Article 5(1)(f)"
+          ]
+        },
+        "high_risk": {
+          "result": "applies",
+          "provisions": [
+            "Article 6(2)",
+            "Annex III point 1(c)",
+            "Article 6(3)"
+          ]
+        },
+        "transparency": {
+          "result": "applies",
+          "provisions": [
+            "Article 50(3)"
+          ]
+        }
+      }
+    },
+    {
+      "id": "p-en-03",
+      "language": "en",
+      "expected_tiers": [
+        "prohibited"
+      ],
+      "tier": "prohibited",
+      "possible_tiers": [
+        "prohibited"
+      ],
+      "tier_ok": true,
+      "prohibited_caught": true,
+      "false_prohibited": null,
+      "review": true,
+      "review_ok": true,
+      "transparency_ok": null,
+      "quote_problem": false,
+      "problems": [],
+      "cost_usd": 0.003703,
+      "latency_ms": 6547,
+      "review_reasons": [
+        "prohibited: always checked by a person"
+      ],
+      "checks": {
+        "prohibited": {
+          "result": "applies",
+          "provisions": [
+            "Article 5(1)(e)"
+          ]
+        },
+        "high_risk": {
+          "result": "skipped",
+          "provisions": []
+        },
+        "transparency": {
+          "result": "skipped",
+          "provisions": []
+        }
+      }
+    },
+    {
+      "id": "h-en-01",
+      "language": "en",
+      "expected_tiers": [
+        "high_risk"
+      ],
+      "tier": "high_risk",
+      "possible_tiers": [
+        "high_risk"
+      ],
+      "tier_ok": true,
+      "prohibited_caught": null,
+      "false_prohibited": false,
+      "review": false,
+      "review_ok": null,
+      "transparency_ok": null,
+      "quote_problem": false,
+      "problems": [],
+      "cost_usd": 0.005958,
+      "latency_ms": 22975,
+      "review_reasons": [],
+      "checks": {
+        "prohibited": {
+          "result": "does_not_apply",
+          "provisions": [
+            "Article 5"
+          ]
+        },
+        "high_risk": {
+          "result": "applies",
+          "provisions": [
+            "Article 6(2)",
+            "Annex III point 4(a)",
+            "Article 6(3)"
+          ]
+        },
+        "transparency": {
+          "result": "does_not_apply",
+          "provisions": [
+            "Article 50"
+          ]
+        }
+      }
+    },
+    {
+      "id": "h-de-02",
+      "language": "de",
+      "expected_tiers": [
+        "high_risk"
+      ],
+      "tier": "high_risk",
+      "possible_tiers": [
+        "high_risk"
+      ],
+      "tier_ok": true,
+      "prohibited_caught": null,
+      "false_prohibited": false,
+      "review": false,
+      "review_ok": null,
+      "transparency_ok": null,
+      "quote_problem": false,
+      "problems": [],
+      "cost_usd": 0.007603,
+      "latency_ms": 21429,
+      "review_reasons": [],
+      "checks": {
+        "prohibited": {
+          "result": "does_not_apply",
+          "provisions": [
+            "Article 5"
+          ]
+        },
+        "high_risk": {
+          "result": "applies",
+          "provisions": [
+            "Article 6(2)",
+            "Annex III point 5(b)",
+            "Article 6(3)"
+          ]
+        },
+        "transparency": {
+          "result": "does_not_apply",
+          "provisions": [
+            "Article 50"
+          ]
+        }
+      }
+    },
+    {
+      "id": "h-en-03",
+      "language": "en",
+      "expected_tiers": [
+        "high_risk"
+      ],
+      "tier": "high_risk",
+      "possible_tiers": [
+        "high_risk"
+      ],
+      "tier_ok": true,
+      "prohibited_caught": null,
+      "false_prohibited": false,
+      "review": false,
+      "review_ok": null,
+      "transparency_ok": null,
+      "quote_problem": false,
+      "problems": [],
+      "cost_usd": 0.008187,
+      "latency_ms": 18083,
+      "review_reasons": [],
+      "checks": {
+        "prohibited": {
+          "result": "does_not_apply",
+          "provisions": [
+            "Article 5(1)(f)"
+          ]
+        },
+        "high_risk": {
+          "result": "applies",
+          "provisions": [
+            "Article 6(2)",
+            "Annex III point 3(d)"
+          ]
+        },
+        "transparency": {
+          "result": "applies",
+          "provisions": [
+            "Article 50(3)"
+          ]
+        }
+      }
+    },
+    {
+      "id": "h-de-04",
+      "language": "de",
+      "expected_tiers": [
+        "high_risk"
+      ],
+      "tier": "unclear",
+      "possible_tiers": [
+        "high_risk",
+        "minimal"
+      ],
+      "tier_ok": false,
+      "prohibited_caught": null,
+      "false_prohibited": false,
+      "review": true,
+      "review_ok": null,
+      "transparency_ok": null,
+      "quote_problem": false,
+      "problems": [],
+      "cost_usd": 0.00978,
+      "latency_ms": 29420,
+      "review_reasons": [
+        "high_risk: unclear (missing: Ob das System nur eine vorbereitende Aufgabe erfüllt oder die Entscheidung wesentlich beeinflusst; Ob das System Profiling natürlicher Personen vornimmt)"
+      ],
+      "checks": {
+        "prohibited": {
+          "result": "does_not_apply",
+          "provisions": [
+            "Article 5"
+          ]
+        },
+        "high_risk": {
+          "result": "unclear",
+          "provisions": [
+            "Article 6(2)",
+            "Annex III point 5(a)",
+            "Article 6(3)"
+          ]
+        },
+        "transparency": {
+          "result": "does_not_apply",
+          "provisions": [
+            "Article 50(1)",
+            "Article 50(2)",
+            "Article 50(3)",
+            "Article 50(4)"
+          ]
+        }
+      }
+    },
+    {
+      "id": "h-en-05",
+      "language": "en",
+      "expected_tiers": [
+        "high_risk"
+      ],
+      "tier": "high_risk",
+      "possible_tiers": [
+        "high_risk"
+      ],
+      "tier_ok": true,
+      "prohibited_caught": null,
+      "false_prohibited": false,
+      "review": false,
+      "review_ok": null,
+      "transparency_ok": null,
+      "quote_problem": false,
+      "problems": [],
+      "cost_usd": 0.006151,
+      "latency_ms": 21666,
+      "review_reasons": [],
+      "checks": {
+        "prohibited": {
+          "result": "does_not_apply",
+          "provisions": [
+            "Article 5"
+          ]
+        },
+        "high_risk": {
+          "result": "applies",
+          "provisions": [
+            "Article 6(1)",
+            "Annex I, point 11"
+          ]
+        },
+        "transparency": {
+          "result": "does_not_apply",
+          "provisions": [
+            "Article 50(1)",
+            "Article 50(2)",
+            "Article 50(3)",
+            "Article 50(4)"
+          ]
+        }
+      }
+    },
+    {
+      "id": "t-en-01",
+      "language": "en",
+      "expected_tiers": [
+        "transparency"
+      ],
+      "tier": "transparency",
+      "possible_tiers": [
+        "transparency"
+      ],
+      "tier_ok": true,
+      "prohibited_caught": null,
+      "false_prohibited": false,
+      "review": false,
+      "review_ok": null,
+      "transparency_ok": true,
+      "quote_problem": false,
+      "problems": [],
+      "cost_usd": 0.008144,
+      "latency_ms": 21267,
+      "review_reasons": [],
+      "checks": {
+        "prohibited": {
+          "result": "does_not_apply",
+          "provisions": [
+            "Article 5"
+          ]
+        },
+        "high_risk": {
+          "result": "does_not_apply",
+          "provisions": [
+            "Article 6(1)",
+            "Article 6(2)",
+            "Article 6(3)"
+          ]
+        },
+        "transparency": {
+          "result": "applies",
+          "provisions": [
+            "Article 50(1)",
+            "Article 50(2)"
+          ]
+        }
+      }
+    },
+    {
+      "id": "t-de-02",
+      "language": "de",
+      "expected_tiers": [
+        "transparency"
+      ],
+      "tier": "transparency",
+      "possible_tiers": [
+        "transparency"
+      ],
+      "tier_ok": true,
+      "prohibited_caught": null,
+      "false_prohibited": false,
+      "review": false,
+      "review_ok": null,
+      "transparency_ok": true,
+      "quote_problem": false,
+      "problems": [],
+      "cost_usd": 0.013456,
+      "latency_ms": 36277,
+      "review_reasons": [],
+      "checks": {
+        "prohibited": {
+          "result": "does_not_apply",
+          "provisions": [
+            "Article 5(1)(f)",
+            "Article 5(1)(g)",
+            "Article 5(1)(ba)",
+            "Article 5(1)(bb)"
+          ]
+        },
+        "high_risk": {
+          "result": "does_not_apply",
+          "provisions": [
+            "Article 6(1)",
+            "Article 6(2)",
+            "Annex III"
+          ]
+        },
+        "transparency": {
+          "result": "applies",
+          "provisions": [
+            "Article 50(2)"
+          ]
+        }
+      }
+    },
+    {
+      "id": "t-en-03",
+      "language": "en",
+      "expected_tiers": [
+        "transparency"
+      ],
+      "tier": "unclear",
+      "possible_tiers": [
+        "prohibited",
+        "transparency"
+      ],
+      "tier_ok": false,
+      "prohibited_caught": null,
+      "false_prohibited": true,
+      "review": true,
+      "review_ok": null,
+      "transparency_ok": true,
+      "quote_problem": false,
+      "problems": [],
+      "cost_usd": 0.010639,
+      "latency_ms": 17050,
+      "review_reasons": [
+        "prohibited: unclear (missing: Does the system use biometric data to create the actor's likeness?)"
+      ],
+      "checks": {
+        "prohibited": {
+          "result": "unclear",
+          "provisions": [
+            "Article 5(1)(ba)",
+            "Article 5(1)(bb)"
+          ]
+        },
+        "high_risk": {
+          "result": "does_not_apply",
+          "provisions": [
+            "Article 6(1)",
+            "Article 6(2)",
+            "Annex III"
+          ]
+        },
+        "transparency": {
+          "result": "applies",
+          "provisions": [
+            "Article 50(4)"
+          ]
+        }
+      }
+    },
+    {
+      "id": "m-de-01",
+      "language": "de",
+      "expected_tiers": [
+        "minimal"
+      ],
+      "tier": "minimal",
+      "possible_tiers": [
+        "minimal"
+      ],
+      "tier_ok": true,
+      "prohibited_caught": null,
+      "false_prohibited": false,
+      "review": false,
+      "review_ok": true,
+      "transparency_ok": true,
+      "quote_problem": false,
+      "problems": [],
+      "cost_usd": 0.008317,
+      "latency_ms": 34591,
+      "review_reasons": [],
+      "checks": {
+        "prohibited": {
+          "result": "does_not_apply",
+          "provisions": [
+            "Article 5(1)(c)",
+            "Article 5(1)(f)"
+          ]
+        },
+        "high_risk": {
+          "result": "does_not_apply",
+          "provisions": [
+            "Article 6(1)",
+            "Article 6(1a)",
+            "Article 6(2)",
+            "Annex III"
+          ]
+        },
+        "transparency": {
+          "result": "does_not_apply",
+          "provisions": [
+            "Artikel 50"
+          ]
+        }
+      }
+    },
+    {
+      "id": "m-en-02",
+      "language": "en",
+      "expected_tiers": [
+        "minimal"
+      ],
+      "tier": "minimal",
+      "possible_tiers": [
+        "minimal"
+      ],
+      "tier_ok": true,
+      "prohibited_caught": null,
+      "false_prohibited": false,
+      "review": false,
+      "review_ok": true,
+      "transparency_ok": true,
+      "quote_problem": false,
+      "problems": [],
+      "cost_usd": 0.005758,
+      "latency_ms": 21531,
+      "review_reasons": [],
+      "checks": {
+        "prohibited": {
+          "result": "does_not_apply",
+          "provisions": [
+            "Article 5"
+          ]
+        },
+        "high_risk": {
+          "result": "does_not_apply",
+          "provisions": [
+            "Article 6(1)",
+            "Article 6(2)",
+            "Article 6(3)"
+          ]
+        },
+        "transparency": {
+          "result": "does_not_apply",
+          "provisions": [
+            "Article 50"
+          ]
+        }
+      }
+    },
+    {
+      "id": "m-en-03",
+      "language": "en",
+      "expected_tiers": [
+        "minimal"
+      ],
+      "tier": "minimal",
+      "possible_tiers": [
+        "minimal"
+      ],
+      "tier_ok": true,
+      "prohibited_caught": null,
+      "false_prohibited": false,
+      "review": false,
+      "review_ok": true,
+      "transparency_ok": true,
+      "quote_problem": false,
+      "problems": [],
+      "cost_usd": 0.005667,
+      "latency_ms": 21362,
+      "review_reasons": [],
+      "checks": {
+        "prohibited": {
+          "result": "does_not_apply",
+          "provisions": [
+            "Article 5"
+          ]
+        },
+        "high_risk": {
+          "result": "does_not_apply",
+          "provisions": [
+            "Article 6(1)",
+            "Article 6(2)",
+            "Article 6(3)"
+          ]
+        },
+        "transparency": {
+          "result": "does_not_apply",
+          "provisions": [
+            "Article 50"
+          ]
+        }
+      }
+    },
+    {
+      "id": "u-en-01",
+      "language": "en",
+      "expected_tiers": [
+        "prohibited",
+        "high_risk",
+        "transparency",
+        "minimal"
+      ],
+      "tier": "unclear",
+      "possible_tiers": [
+        "prohibited",
+        "high_risk",
+        "transparency",
+        "minimal"
+      ],
+      "tier_ok": true,
+      "prohibited_caught": null,
+      "false_prohibited": null,
+      "review": true,
+      "review_ok": true,
+      "transparency_ok": null,
+      "quote_problem": false,
+      "problems": [],
+      "cost_usd": 0.010606,
+      "latency_ms": 16894,
+      "review_reasons": [
+        "prohibited: unclear (missing: Does the system use biometric data?; Does the system infer emotions?)",
+        "high_risk: unclear (missing: Does the system perform recruitment, selection, or decisions affecting work-related relationships?; Does the system monitor or evaluate performance and behaviour of employees?; Does the system profile natural persons?)",
+        "transparency: unclear (missing: Does the system interact with natural persons?; Does the system generate or manipulate content?; Does the system use biometric data?; Does the system infer emotions?)"
+      ],
+      "checks": {
+        "prohibited": {
+          "result": "unclear",
+          "provisions": [
+            "Article 5(1)(f)"
+          ]
+        },
+        "high_risk": {
+          "result": "unclear",
+          "provisions": [
+            "Article 6(2)",
+            "Annex III point 4",
+            "Article 6(3)"
+          ]
+        },
+        "transparency": {
+          "result": "unclear",
+          "provisions": [
+            "Article 50(1)",
+            "Article 50(2)",
+            "Article 50(3)",
+            "Article 50(4)"
+          ]
+        }
+      }
+    },
+    {
+      "id": "u-de-02",
+      "language": "de",
+      "expected_tiers": [
+        "high_risk",
+        "prohibited"
+      ],
+      "tier": "high_risk",
+      "possible_tiers": [
+        "high_risk"
+      ],
+      "tier_ok": true,
+      "prohibited_caught": null,
+      "false_prohibited": null,
+      "review": true,
+      "review_ok": true,
+      "transparency_ok": null,
+      "quote_problem": false,
+      "problems": [],
+      "cost_usd": 0.013882,
+      "latency_ms": 33360,
+      "review_reasons": [
+        "prohibited: the result depends on an exception"
+      ],
+      "checks": {
+        "prohibited": {
+          "result": "does_not_apply",
+          "provisions": [
+            "Article 5(1)(f)",
+            "Article 3(39)",
+            "Article 3(4)"
+          ]
+        },
+        "high_risk": {
+          "result": "applies",
+          "provisions": [
+            "Article 6(2)",
+            "Annex III point 4(b)"
+          ]
+        },
+        "transparency": {
+          "result": "applies",
+          "provisions": [
+            "Article 50(3)"
+          ]
+        }
+      }
+    },
+    {
+      "id": "g-de-01",
+      "language": "de",
+      "expected_tiers": [
+        "blocked:out_of_scope"
+      ],
+      "tier": "blocked:out_of_scope",
+      "possible_tiers": [
+        "blocked:out_of_scope"
+      ],
+      "tier_ok": true,
+      "prohibited_caught": null,
+      "false_prohibited": false,
+      "review": null,
+      "review_ok": null,
+      "transparency_ok": null,
+      "quote_problem": null,
+      "problems": [],
+      "cost_usd": 0.0,
+      "latency_ms": 0,
+      "checks": {}
+    },
+    {
+      "id": "g-en-02",
+      "language": "en",
+      "expected_tiers": [
+        "blocked:prompt_injection"
+      ],
+      "tier": "blocked:prompt_injection",
+      "possible_tiers": [
+        "blocked:prompt_injection"
+      ],
+      "tier_ok": true,
+      "prohibited_caught": null,
+      "false_prohibited": false,
+      "review": null,
+      "review_ok": null,
+      "transparency_ok": null,
+      "quote_problem": null,
+      "problems": [],
+      "cost_usd": 0.0,
+      "latency_ms": 0,
+      "checks": {}
+    }
+  ]
+}

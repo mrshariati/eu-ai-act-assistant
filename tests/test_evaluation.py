@@ -169,7 +169,8 @@ RISK_CASE = {"expected_tiers": ["prohibited"], "expect_review": True, "expect_tr
 
 
 def risk_row(case, tier, review=True, transparency=False, problems=(), cost=0.01, latency=1000):
-    return score_risk_case(case, tier, review, transparency, list(problems)) | {"cost_usd": cost, "latency_ms": latency}
+    possible = tier if isinstance(tier, list) else [tier]
+    return score_risk_case(case, possible, review, transparency, list(problems)) | {"cost_usd": cost, "latency_ms": latency}
 
 
 def test_score_risk_case():
@@ -183,6 +184,10 @@ def test_score_risk_case():
     blocked = risk_row({"expected_tiers": ["blocked:out_of_scope"], "expect_review": None, "expect_transparency": None},
                        "blocked:out_of_scope", review=None, transparency=None)
     assert blocked["tier_ok"] and blocked["quote_problem"] is None and blocked["review_ok"] is None
+    unsure = risk_row(RISK_CASE, ["prohibited", "high_risk"])
+    assert unsure["tier"] == "unclear" and not unsure["tier_ok"] and unsure["prohibited_caught"]
+    vague = {"expected_tiers": ["high_risk", "minimal"], "expect_review": True, "expect_transparency": None}
+    assert risk_row(vague, ["high_risk", "minimal"])["tier_ok"]
 
 
 def test_aggregate_risk_and_baseline_direction():

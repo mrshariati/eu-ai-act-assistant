@@ -36,5 +36,31 @@
     },
     "questions_sha256": "5a52dbfd15268d2800ae7ed28d8e257dc9867b135ed2825115aaa7e04e396afc",
     "source": "eval/results/20261210-214656_hybrid+translate_retrieval-only.json"
+  },
+  "risk-tier_qwen3-235b-a22b-2507-v1-0": {
+    "metrics": {
+      "cases": 18,
+      "cost_usd_per_case": 0.007349,
+      "counts": {
+        "false_prohibited_rate": 13,
+        "prohibited_recall": 3,
+        "quote_problem_rate": 16,
+        "review_correct": 8,
+        "review_rate": 16,
+        "tier_accuracy": 18,
+        "transparency_correct": 6
+      },
+      "false_prohibited_rate": 0.077,
+      "latency_ms_p50": 21480,
+      "latency_ms_p95": 35012,
+      "prohibited_recall": 1,
+      "quote_problem_rate": 0,
+      "review_correct": 1,
+      "review_rate": 0.438,
+      "tier_accuracy": 0.833,
+      "transparency_correct": 1
+    },
+    "questions_sha256": "a201aa3926486663998262da1e046474010a065d14aedea1b88b6c74a255da2c",
+    "source": "eval/results/20261222-113756_risk-tier_qwen3-235b-a22b-2507-v1-0.json"
   }
 }
