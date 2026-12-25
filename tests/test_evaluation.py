@@ -159,3 +159,47 @@ def test_missing_metric_fails():
 def test_non_breaking_hyphens_and_bold_do_not_matter():
     assert fact_found(["high-risk"], "Yes, it is high\u2011risk.")
     assert fact_found(["six months"], "at least **six** months")
+
+
+# --- risk-tier agent ---------------------------------------------------------------------
+
+from eu_ai_act_assistant.evaluation import aggregate_risk, score_risk_case
+
+RISK_CASE = {"expected_tiers": ["prohibited"], "expect_review": True, "expect_transparency": None}
+
+
+def risk_row(case, tier, review=True, transparency=False, problems=(), cost=0.01, latency=1000):
+    possible = tier if isinstance(tier, list) else [tier]
+    return score_risk_case(case, possible, review, transparency, list(problems)) | {"cost_usd": cost, "latency_ms": latency}
+
+
+def test_score_risk_case():
+    caught = risk_row(RISK_CASE, "prohibited")
+    assert caught["tier_ok"] and caught["prohibited_caught"] and caught["review_ok"] and caught["false_prohibited"] is None
+    missed = risk_row(RISK_CASE, "high_risk", review=False, problems=["quote not found in the legal text: 'x'"])
+    assert not missed["tier_ok"] and missed["prohibited_caught"] is False and missed["review_ok"] is False
+    assert missed["quote_problem"] is True
+    minimal = {"expected_tiers": ["minimal"], "expect_review": False, "expect_transparency": False}
+    assert risk_row(minimal, "prohibited")["false_prohibited"] is True
+    blocked = risk_row({"expected_tiers": ["blocked:out_of_scope"], "expect_review": None, "expect_transparency": None},
+                       "blocked:out_of_scope", review=None, transparency=None)
+    assert blocked["tier_ok"] and blocked["quote_problem"] is None and blocked["review_ok"] is None
+    unsure = risk_row(RISK_CASE, ["prohibited", "high_risk"])
+    assert unsure["tier"] == "unclear" and not unsure["tier_ok"] and unsure["prohibited_caught"]
+    vague = {"expected_tiers": ["high_risk", "minimal"], "expect_review": True, "expect_transparency": None}
+    assert risk_row(vague, ["high_risk", "minimal"])["tier_ok"]
+
+
+def test_aggregate_risk_and_baseline_direction():
+    minimal = {"expected_tiers": ["minimal"], "expect_review": False, "expect_transparency": False}
+    rows = [risk_row(RISK_CASE, "prohibited"), risk_row(minimal, "minimal", review=False),
+            risk_row(minimal, "prohibited", problems=["quote not found in the legal text: 'x'"])]
+    m = aggregate_risk(rows)
+    assert (m["tier_accuracy"], m["prohibited_recall"], m["false_prohibited_rate"]) == (0.667, 1.0, 0.5)
+    assert m["quote_problem_rate"] == 0.333 and m["counts"]["false_prohibited_rate"] == 2
+    # with 2 cases, one more false "prohibited" is within the tolerance of 1 case ...
+    rows_ = compare_to_baseline(m | {"false_prohibited_rate": 1.0}, m)
+    assert next(r for r in rows_ if r["metric"] == "false_prohibited_rate")["ok"]
+    # ... but a single missed prohibited practice always fails
+    rows_ = compare_to_baseline(m | {"prohibited_recall": 0.667}, m | {"counts": m["counts"] | {"prohibited_recall": 3}})
+    assert not next(r for r in rows_ if r["metric"] == "prohibited_recall")["ok"]

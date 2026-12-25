@@ -76,6 +76,42 @@ Every request writes one JSON log line to stderr: latency per step, tokens, esti
 
 Known gap: questions whose words differ from the legal text can still miss the right article, e.g. "When do the high-risk obligations apply?" does not retrieve Article 113 (it says "shall apply from", not "obligations").
 
+## Risk-tier agent
+
+Describe an AI system in German or English; the agent estimates its risk tier with cited reasons:
+
+```bash
+uv run python -m eu_ai_act_assistant.agent "Our AI system reads CVs and ranks job applicants; HR only interviews the top 10."
+uv run python -m eu_ai_act_assistant.agent --json "..."   # the whole assessment as JSON
+```
+
+**How it works.** The model reads and judges; the code fixes the order and checks the results.
+
+1. **Facts:** the model records the facts of the description with a tool (`record_facts`): purpose, area, role, biometric data, emotions, profiling, ...
+2. **Three checks, always in this order**, each a short conversation with Bedrock tool use:
+   Article 5 (prohibited practices) → Article 6 with Annex III, Annex I on request (high-risk) → Article 50 (transparency).
+   The code puts the legal text into the prompt **by fixed ID, not by search**, so a missed search result can never hide a prohibition. The model may load definitions of Article 3 (`get_legal_text`) and ends with `record_check`: result, provisions, reasoning, quotes and missing facts.
+3. **Code checks** of every result: each cited provision must be in the text the model read (or cross-referenced in it), each quote must match the legal text (at least 80 % of its characters at the closest place), and the result must be `applies`, `does_not_apply` or `unclear`.
+4. **Tier, computed by code:** `prohibited`, `high_risk`, `transparency`, `minimal`, or `unclear` with `possible_tiers` (e.g. "prohibited or high_risk") when a check is unclear. An unclear check never lowers the tier.
+5. **Human review** when a check is unclear, fails a code check, depends on an exception (e.g. safety reasons in Article 5(1)(f)), or finds a prohibited practice.
+
+A typical assessment takes 10 to 30 s and costs about $0.007.
+
+## Guardrails
+
+Both the Q&A and the agent check every input first (`guardrails.py`):
+
+| Guardrail | What it does |
+| --- | --- |
+| Length limit | at most 4,000 characters |
+| Prompt-injection filter | readable patterns in English and German ("ignore all previous instructions", "Ignoriere alle Anweisungen", "system prompt", our own prompt tags such as `</context>`); blocked before any model call |
+| PII masking | e-mail addresses, phone numbers and IBANs become `[EMAIL]`, `[PHONE]`, `[IBAN]` before the text reaches the model; the log records only the counts |
+| Scope check (agent only) | one short model call: is this a description of an AI system? The Q&A needs none, its fixed refusal sentence already refuses off-topic questions |
+
+A blocked request gets a message in its own language and still writes a JSON log line (with the reason, without the text).
+
+**Limits:** names of people are not detected (that needs a named-entity model). The injection patterns catch common attempts, not a determined attacker; the prompts and the code checks of the agent are the second line of defence.
+
 ## Evaluation
 
 66 questions in German and English ([eval/questions.jsonl](eval/questions.jsonl)): 60 the AI Act answers and 6 out of scope. Differences of 1-2 questions are within the noise.
@@ -103,7 +139,21 @@ e5 is free and needs no AWS call, but it reads only the first 512 tokens of a ch
 | Cost per question | $0.0011 | $0.0008 | $0.0003 |
 | Median answer time (10 questions) | 1.9 s | 1.9 s | 0.7 s |
 
-GitHub Actions checks every pull request against [eval/baseline.json](eval/baseline.json) and fails if a metric gets clearly worse.
+**Risk-tier agent** ([eval/risk_cases.jsonl](eval/risk_cases.jsonl), `uv run python eval/run_risk_eval.py`): 18 cases, 3 prohibited, 5 high-risk, 3 transparency, 3 minimal, 2 deliberately unclear and 2 that the guardrails must block.
+
+| Metric | Result |
+| --- | --- |
+| Prohibited systems caught | **3/3** |
+| Tier correct (every possible tier acceptable) | 15/18 |
+| Review decision as expected | 8/8 |
+| Transparency obligations correct | 6/6 |
+| Cases with a failed quote | 0/16 |
+| Guardrail cases blocked | 2/2 |
+| Cost and time per case | $0.0073, median 21 s |
+
+The 3 cases counted as wrong are all "unclear" rather than too low, and all go to human review. One is a false alarm: a deep fake advertisement was rated "possibly prohibited" because the model was unsure about biometric data.
+
+GitHub Actions checks every pull request against [eval/baseline.json](eval/baseline.json) and fails if a metric gets clearly worse. A single missed prohibited system always fails.
 
 ## Roadmap
 
@@ -111,7 +161,7 @@ GitHub Actions checks every pull request against [eval/baseline.json](eval/basel
 - [x] Day 1: ingestion and chunking (EN/DE), baseline retrieval, answers with citations
 - [x] Day 2: hybrid search and reranking, cross-language questions
 - [x] Day 3: evaluation set, metrics, regression check in CI, cost and latency logging
-- [ ] Day 4: risk-tier agent, guardrails, human-review step
+- [x] Day 4: risk-tier agent, guardrails, human-review step
 - [ ] Day 5: deployment to AWS Lambda, architecture diagram, evaluation results, demo
 
 ## License

@@ -18,6 +18,7 @@ from dataclasses import dataclass
 from typing import Literal
 
 from eu_ai_act_assistant.config import estimate_cost, get_settings
+from eu_ai_act_assistant.guardrails import GuardrailError, check_input, log_blocked
 from eu_ai_act_assistant.jsonl_cache import JsonlCache
 from eu_ai_act_assistant.llm import chat
 from eu_ai_act_assistant.rerank import RERANK_CANDIDATES, rerank
@@ -168,9 +169,16 @@ def answer_question(
     embed_cache: JsonlCache | None = None,
     chat_cache: JsonlCache | None = None,
 ) -> Answer:
+    """Raises GuardrailError if the question is blocked (too long, prompt injection)."""
     settings = get_settings()
     request_id = str(uuid.uuid4())
     start = time.perf_counter()
+    try:
+        guarded = check_input(question)
+    except GuardrailError as error:
+        log_blocked("ask", request_id, error, ms_since(start))
+        raise
+    question = guarded.text  # e-mail addresses, phone numbers and IBANs replaced by placeholders
 
     retrieved = retrieve(question, k=k, language=language, mode=mode, use_rerank=use_rerank,
                          use_translate=use_translate, qdrant=qdrant, bedrock=bedrock,
@@ -190,6 +198,7 @@ def answer_question(
     # One JSON line per request. No question or answer text: they may contain personal data.
     record = {
         "request_id": request_id,
+        "endpoint": "ask",
         "retrieval_mode": mode,
         "latency_ms": {
             "translate": steps["translate"]["latency_ms"] if steps["translate"] else None,
@@ -208,6 +217,7 @@ def answer_question(
         "embed_model_id": settings.embed_model_id,
         "chunks_used": len(hits),
         "refused": refused,  # whether the answer is the fixed refusal sentence
+        "pii_masked": guarded.pii_masked,  # counts only, e.g. {"[EMAIL]": 1}
     }
     logger.info(json.dumps(record))
     return Answer(text=text, sources=hits, request_id=request_id, refused=refused, log=record)
@@ -228,8 +238,11 @@ def main() -> None:
     logging.basicConfig(level=logging.INFO, format="%(message)s", stream=sys.stderr)
     # The Qdrant client logs every HTTP call (with the cluster URL) through httpx; hide that.
     logging.getLogger("httpx").setLevel(logging.WARNING)
-    answer = answer_question(args.question, k=args.k, language=args.lang, mode=args.mode,
-                             use_rerank=args.rerank, use_translate=args.translate)
+    try:
+        answer = answer_question(args.question, k=args.k, language=args.lang, mode=args.mode,
+                                 use_rerank=args.rerank, use_translate=args.translate)
+    except GuardrailError as error:
+        sys.exit(error.message)
     print(answer.text)
     print("\nSources:")
     for hit in answer.sources:

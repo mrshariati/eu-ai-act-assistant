@@ -182,10 +182,13 @@ def aggregate(rows: list[dict]) -> dict:
 
 # --- Regression check against the baseline ------------------------------------------------
 
-LOWER_IS_BETTER = {"false_refusal_rate"}
+LOWER_IS_BETTER = {"false_refusal_rate", "false_prohibited_rate", "quote_problem_rate"}
+# A missed prohibited practice is the worst error of the agent: no tolerance at all.
+ZERO_TOLERANCE = {"prohibited_recall"}
 TOLERANCE_SHARE = 0.04  # a rate may get worse by 4 % of its questions, but at least 1 question
 COST_TOLERANCE = 0.20  # cost per question may rise by 20 %
-REPORT_ONLY = {"latency_ms_p50", "latency_ms_p95", "cost_usd_total", "questions"}  # never fail
+REPORT_ONLY = {"latency_ms_p50", "latency_ms_p95", "cost_usd_total", "questions", "cases",
+               "review_rate"}  # never fail
 
 
 def allowed_drop(n: int) -> float:
@@ -204,14 +207,60 @@ def compare_to_baseline(metrics: dict, baseline: dict) -> list[dict]:
         if name in REPORT_ONLY:
             rows.append({"metric": name, "baseline": base, "now": now, "limit": None, "ok": True})
             continue
-        if name == "cost_usd_per_question":
+        if name in ("cost_usd_per_question", "cost_usd_per_case"):
             limit = round(base * (1 + COST_TOLERANCE), 6)
             ok = now is not None and now <= limit
         elif name in LOWER_IS_BETTER:
             limit = round(base + allowed_drop(metrics["counts"][name]), 3)
             ok = now is not None and now <= limit
         else:
-            limit = round(base - allowed_drop(metrics["counts"][name]), 3)
+            drop = 0 if name in ZERO_TOLERANCE else allowed_drop(metrics["counts"][name])
+            limit = round(base - drop, 3)
             ok = now is not None and now >= limit
         rows.append({"metric": name, "baseline": base, "now": now, "limit": limit, "ok": ok})
     return rows
+
+
+# --- Risk-tier agent (eval/run_risk_eval.py) ----------------------------------------------
+
+def score_risk_case(case: dict, possible: list[str], needs_review: bool | None, transparency: bool | None,
+                    problems: list[str]) -> dict:
+    """possible: the agent's possible tiers (one if settled), or ["blocked:<reason>"] if a guardrail
+    stopped the request. expect_review / expect_transparency are None when a case does not test them.
+    tier_ok: every tier the agent considers possible is acceptable (so "prohibited or high_risk"
+        is wrong for a clearly prohibited system: the agent should have been sure).
+    prohibited_caught: "prohibited" is among the possible tiers (then a person checks it)."""
+    expected = case["expected_tiers"]
+    return {
+        "tier": possible[0] if len(possible) == 1 else "unclear",
+        "possible_tiers": possible,
+        "tier_ok": set(possible) <= set(expected),
+        "prohibited_caught": ("prohibited" in possible) if expected == ["prohibited"] else None,
+        "false_prohibited": ("prohibited" in possible) if "prohibited" not in expected else None,
+        "review": needs_review,
+        "review_ok": None if case["expect_review"] is None or needs_review is None else needs_review == case["expect_review"],
+        "transparency_ok": (None if case["expect_transparency"] is None or transparency is None
+                            else transparency == case["expect_transparency"]),
+        "quote_problem": None if possible[0].startswith("blocked") else any(p.startswith("quote") for p in problems),
+        "problems": problems,
+    }
+
+
+def aggregate_risk(rows: list[dict]) -> dict:
+    """Metrics of a risk-tier run; same format as aggregate() (with "counts"), so the same
+    baseline check works."""
+    rates = {
+        "tier_accuracy": _rate([r["tier_ok"] for r in rows]),
+        "prohibited_recall": _rate([r["prohibited_caught"] for r in rows]),
+        "false_prohibited_rate": _rate([r["false_prohibited"] for r in rows]),
+        "review_correct": _rate([r["review_ok"] for r in rows]),
+        "transparency_correct": _rate([r["transparency_ok"] for r in rows]),
+        "quote_problem_rate": _rate([r["quote_problem"] for r in rows]),
+        "review_rate": _rate([r["review"] for r in rows]),
+    }
+    assessed = [r for r in rows if r["cost_usd"] is not None]
+    latencies = [r["latency_ms"] for r in rows if not r["tier"].startswith("blocked")]
+    return ({"cases": len(rows)} | {name: value for name, (value, _) in rates.items()}
+            | {"cost_usd_per_case": round(mean(r["cost_usd"] for r in assessed), 6) if assessed else None,
+               "latency_ms_p50": percentile(latencies, 50), "latency_ms_p95": percentile(latencies, 95),
+               "counts": {name: n for name, (_, n) in rates.items()}})
